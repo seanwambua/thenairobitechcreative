@@ -12,7 +12,7 @@ Reviewed against the Data Protection Act, No. 24 of 2019 (Cap. 411C): s.25 (prin
 
 | Data | Collected where | Stored where | Processors / off-site | Exposed |
 | --- | --- | --- | --- | --- |
-| Name, email, bcrypt `hashedPassword`, role, status, timestamps | `createUser` (`src/lib/actions/users.ts`) from `/signup`; `adminCreateUser` (`src/lib/actions/admin.ts`) | `User` (`prisma/schema.prisma`) | Neon Postgres, AWS `us-east-1` (USA) | Session JWT holds id/role/status (`src/lib/auth.ts`); profile edit returns id/name/email only |
+| Name, email, bcrypt `hashedPassword` (admin-created accounts only), role, status, timestamps | `adminCreateUser` (`src/lib/actions/admin.ts`); `createUser` (`src/lib/actions/users.ts`, no public form — sign-up is closed and `/signup` redirects to `/login`) | `User` (`prisma/schema.prisma`) | Neon Postgres, AWS `us-east-1` (USA) | Session JWT holds id/role/status (`src/lib/auth.ts`); profile edit returns id/name/email only |
 | Profile image URL | Admin user editor (`src/components/user-editor-dialog.tsx`) | `User.image` | Neon; Cloudinary (uploaded images in admin editors) | Shown on comments (`id`, `name`, `image` only) |
 | Comment content + `userId` | `createComment` (`src/lib/actions/comments.ts`) from `src/components/comments.tsx` | `Comment` | Neon | Public blog pages: comment text, author name, avatar |
 | Likes | `likePost` (`src/lib/actions/likes.ts`) | `Like` | Neon | Public pages receive the count and whether *the viewer* liked the post (`getLikes`, `hasLiked`); like rows are not attributed publicly |
@@ -24,7 +24,7 @@ Reviewed against the Data Protection Act, No. 24 of 2019 (Cap. 411C): s.25 (prin
 | Page views, referrer, coarse device/country | `@vercel/analytics` `<Analytics />` in `src/app/layout.tsx` | Vercel Web Analytics | Vercel Inc. (global edge, outside Kenya) | Aggregate report in Vercel dashboard only |
 | Server logs (IP, user-agent, timestamps, error codes) | Automatic on requests | Vercel / Neon log retention | Vercel, Neon | Error paths log error name/code only (`src/lib/security/log.ts`) |
 | Session cookie | `next-auth` JWT strategy (`src/lib/auth.ts`, `session.maxAge = 3600`) | Browser cookie + signed JWT | — | Presented to the server on each request |
-| Password-reset token (SHA-256 hash of a random token, 1 h expiry) | `requestPasswordReset` (`src/lib/actions/password-reset.ts`) from `/forgot-password` | `VerificationToken` (`identifier` = email, `token` = hash, `expires`) | Neon; Resend — only when `RESEND_API_KEY` and `EMAIL_FROM` are set, receives the email address and the reset link | Not exposed; deleted on use or when a new link is requested |
+| Sign-in (magic link) token (SHA-256 hash of a random token, 15 min expiry, single use) | `requestMagicLink` (`src/lib/actions/magic-link.ts`) from `/login` | `VerificationToken` (`identifier` = `magic-link:<email>`, `token` = hash, `expires`) | Neon; Resend — only when `RESEND_API_KEY` and `EMAIL_FROM` are set, receives the email address and the sign-in link | Not exposed; deleted on use or when a new link is requested |
 
 **Off-site data flows confirmed:** Neon (`DATABASE_URL`, us-east-1), Cloudinary (`src/app/api/upload/route.ts`, admin-only, 5 MB cap), Vercel hosting + Web Analytics, and the outbound WhatsApp link (`wa.me`, triggered only when the user clicks it) and the external Zoho Bookings link in `src/lib/data.ts`. **Google Fonts:** `next/font/google` (Poppins in `src/app/layout.tsx`) self-hosts the font at build time; the CSP in `next.config.ts` (`font-src 'self' data:`) confirms no fonts are fetched from Google at runtime.
 
@@ -105,7 +105,7 @@ Consent evidence: `Feedback.consentVersion` + `Feedback.consentAt` are written s
 | `src/lib/actions/privacy.ts` | New `exportData()` and `deleteMyAccount()` actions |
 | `src/components/layout/footer-ui.tsx` | Privacy Policy + Contact links in the footer |
 | `src/components/feedback-fab.tsx` | Required consent checkbox; sends `consent=true` |
-| `src/app/signup/signup-client.tsx` | Required consent checkbox; submit blocked without it |
+| `src/app/signup/page.tsx` | Public sign-up removed: the page now redirects to `/login`; accounts are created by administrators |
 | `src/components/comments.tsx` | Required consent checkbox before posting a comment |
 | `src/components/contact-form.tsx` | Removed `console.log(values)` (was logging name/email/message to the browser console and never sending the form); now persists via `createQuotation` like the inquiry sheet, with a collection notice + link |
 | `src/components/inquiry-sheet.tsx` | Collection notice + Privacy Policy link |
@@ -119,6 +119,7 @@ Consent evidence: `Feedback.consentVersion` + `Feedback.consentAt` are written s
 ## 7. Security controls observed (s.41–42)
 
 - Passwords hashed with bcrypt cost 12; never returned by any action or query (`admin.ts`, `users.ts`, `get-user-by-id.ts`, comment selects all exclude it).
+- Sign-in is passwordless: a single-use magic-link token (SHA-256 hash stored in `VerificationToken`, 15 min expiry, namespaced `magic-link:<email>`) is exchanged via the `magic-link` credentials provider; the request action always returns the same generic message so it cannot enumerate accounts.
 - JWT sessions (`maxAge` 3600 s) re-read role/status from the DB on each request; a deleted user's token is stripped (`src/lib/auth.ts`).
 - Admin-only guards on dashboard, quotations, uploads, settings writes; uploads capped at 5 MB with a data-URL allowlist.
 - Security headers + report-only CSP, HSTS in production, `poweredByHeader: false` (`next.config.ts`).
