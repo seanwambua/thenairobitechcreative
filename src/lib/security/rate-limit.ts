@@ -8,6 +8,7 @@
  */
 import { headers } from 'next/headers';
 
+/** Per-bucket ceiling and window length used by the rate limiter. */
 export type RateLimitOptions = {
   /** Maximum number of requests allowed per window. */
   limit: number;
@@ -15,6 +16,10 @@ export type RateLimitOptions = {
   windowMs: number;
 };
 
+/**
+ * Outcome of a rate-limit check: `allowed: true` carries the remaining quota and
+ * window reset time, `allowed: false` carries how long to wait.
+ */
 export type RateLimitResult =
   | { allowed: true; remaining: number; resetAt: number }
   | { allowed: false; retryAfterSeconds: number };
@@ -39,6 +44,12 @@ function makeRoom(now: number): void {
   }
 }
 
+/**
+ * Consumes one request from `key`'s fixed window, creating the bucket if needed.
+ * @param key - bucket identifier (scope plus client IP).
+ * @param options - `limit` requests per `windowMs`.
+ * @returns allowed/remaining/resetAt, or retryAfterSeconds once the limit is hit.
+ */
 export function rateLimit(
   key: string,
   { limit, windowMs }: RateLimitOptions

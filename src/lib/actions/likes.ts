@@ -26,6 +26,14 @@ async function revalidatePostById(postId: number) {
   }
 }
 
+/**
+ * Records a like from the signed-in user on a post.
+ *
+ * Requires an authenticated session; rate-limited to 10/min per IP and rejects
+ * duplicates. Revalidates the post page.
+ * @param data - object carrying the `postId` to like.
+ * @returns the created Like row.
+ */
 export async function likePost(data: z.infer<typeof LikeInputSchema>) {
   const session = await auth();
   if (!session?.user?.id) {
@@ -70,6 +78,13 @@ export async function likePost(data: z.infer<typeof LikeInputSchema>) {
   return newLike;
 }
 
+/**
+ * Removes the signed-in user's like from a post.
+ *
+ * Requires an authenticated session. Revalidates the post page.
+ * @param data - object carrying the `postId` to unlike.
+ * @returns the deleted Like row.
+ */
 export async function unlikePost(data: z.infer<typeof LikeInputSchema>) {
   const session = await auth();
   if (!session?.user?.id) {
@@ -97,12 +112,22 @@ export async function unlikePost(data: z.infer<typeof LikeInputSchema>) {
   return deletedLike;
 }
 
+/**
+ * Counts the likes on a post. Public read.
+ * @param postId - id of the post.
+ * @returns the number of like rows.
+ */
 export async function getLikes(postId: number) {
   return await prisma.like.count({
     where: { postId },
   });
 }
 
+/**
+ * Reports whether the signed-in user has liked a post.
+ * @param postId - id of the post.
+ * @returns false when signed out, otherwise true when a like row exists.
+ */
 export async function hasLiked(postId: number) {
   const session = await auth();
   if (!session?.user?.id) {

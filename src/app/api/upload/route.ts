@@ -17,6 +17,14 @@ cloudinary.config({
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const DATA_URL_PATTERN = /^data:image\/(png|jpe?g|webp|gif);base64,/i;
 
+/**
+ * `POST /api/upload` — uploads an admin-supplied image data URL to Cloudinary.
+ *
+ * Requires an authenticated ADMIN session; cross-origin requests are rejected
+ * with 403, limited to 20 uploads/min per IP, and the payload must be a
+ * PNG/JPEG/WEBP/GIF data URL of at most 5MB.
+ * @returns `{ secure_url }` for the uploaded image, or a 400/401/403/413/429/500 error.
+ */
 export async function POST(request: Request) {
   // Cookie-authenticated write: reject cross-origin requests (CSRF).
   const crossOrigin = rejectCrossOriginRequest(request);

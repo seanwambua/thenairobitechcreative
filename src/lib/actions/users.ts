@@ -20,6 +20,14 @@ const CreateUserSchema = z.object({
   password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
 });
 
+/**
+ * Registers a new account from the public signup form.
+ *
+ * No authentication required; rate-limited to 5 accounts / 10 min per IP. New
+ * rows are created as USER/PENDING and cannot sign in until an admin approves.
+ * @param data - name, email and password from the signup form.
+ * @returns `{ success: true }` with the new id/email, or a field-level error.
+ */
 export async function createUser(data: z.infer<typeof CreateUserSchema>): Promise<ActionResponse<any>> {
   try {
     // Public (unauthenticated) signup: 5 accounts / 10 min per IP to curb
@@ -74,6 +82,13 @@ const UpdateUserSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
 });
 
+/**
+ * Updates the signed-in user's own name and email.
+ *
+ * Requires an authenticated session. Revalidates `/dashboard`.
+ * @param data - replacement name and email.
+ * @returns `{ success: true }` with the updated non-sensitive fields, or an error.
+ */
 export async function updateUser(data: z.infer<typeof UpdateUserSchema>): Promise<ActionResponse<any>> {
   try {
     const session = await auth();

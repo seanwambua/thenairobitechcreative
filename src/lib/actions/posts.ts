@@ -10,6 +10,9 @@ import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { Role } from '@/lib/roles';
 
+/**
+ * Lists all posts newest-first, including full body content. Public read.
+ */
 export async function getPosts(): Promise<Post[]> {
   const results = await prisma.post.findMany({
     orderBy: { createdAt: 'desc' },
@@ -17,6 +20,10 @@ export async function getPosts(): Promise<Post[]> {
   return results;
 }
 
+/**
+ * Lists post summaries (no body text) newest-first with like and comment counts.
+ * Public read.
+ */
 export async function getPostSummaries(): Promise<PostSummary[]> {
   return prisma.post.findMany({
     select: {
@@ -39,6 +46,11 @@ export async function getPostSummaries(): Promise<PostSummary[]> {
   });
 }
 
+/**
+ * Finds a single post by slug. Public read.
+ * @param slug - URL slug of the post.
+ * @returns the post, or null when no post uses that slug.
+ */
 export async function getPostBySlug(slug: string): Promise<Post | null> {
   const result = await prisma.post.findUnique({
     where: { slug },
@@ -70,6 +82,14 @@ async function generateUniqueSlug(title: string): Promise<string> {
   return uniqueSlug;
 }
 
+/**
+ * Creates a blog post with a generated unique slug and placeholder fallbacks.
+ *
+ * Requires an authenticated ADMIN session; validates with PostInputSchema.
+ * Revalidates the dashboard, `/blog`, the new post page and `/`.
+ * @param data - title, description, content, author and optional image fields.
+ * @returns the created post.
+ */
 export async function createPost(
   data: z.infer<typeof PostInputSchema>
 ): Promise<Post> {
@@ -108,6 +128,14 @@ export async function createPost(
   return newPost;
 }
 
+/**
+ * Updates an existing post by id.
+ *
+ * Requires an authenticated ADMIN session; validates the full object with
+ * PostSchema. Revalidates the dashboard, `/blog`, the post page and `/`.
+ * @param post - complete post object carrying the id to update.
+ * @returns the updated post.
+ */
 export async function updatePost(post: Post): Promise<Post> {
   const session = await auth();
   if (session?.user?.role !== Role.ADMIN) {
@@ -151,6 +179,12 @@ export async function updatePost(post: Post): Promise<Post> {
   }
 }
 
+/**
+ * Deletes a post and revalidates the pages that listed it.
+ *
+ * Requires an authenticated ADMIN session.
+ * @param postId - id of the post to remove.
+ */
 export async function deletePost(postId: number): Promise<void> {
   const session = await auth();
   if (session?.user?.role !== Role.ADMIN) {
@@ -169,6 +203,14 @@ export async function deletePost(postId: number): Promise<void> {
   }
 }
 
+/**
+ * Revalidates the post page for a signed-in user's reaction.
+ *
+ * Requires an authenticated session; the current implementation persists nothing
+ * and only revalidates `/blog/[slug]`.
+ * @param postId - id of the post being reacted to.
+ * @param emoji - reaction identifier (unused by the current implementation).
+ */
 export async function toggleReaction(postId: number, emoji: string) {
   const session = await auth();
   if (!session?.user?.id) {

@@ -11,6 +11,13 @@ import {
 
 type Value = { title: string; description: string };
 
+/**
+ * Renders the "Why choose us" values list and, when founder details exist, a
+ * quote section whose opacity follows scroll (sticky unless reduced motion).
+ * @param values - numbered value propositions to list.
+ * @param founderName - founder name from settings, or null to skip the quote.
+ * @param founderMessage - founder quote from settings, or null to skip the quote.
+ */
 export function AboutStory({
   values,
   founderName,

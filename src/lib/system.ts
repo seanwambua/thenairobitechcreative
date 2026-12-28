@@ -1,5 +1,9 @@
 import prisma from '@/lib/prisma';
 
+/**
+ * Pings the database and reports a redacted status for the admin troubleshooting page.
+ * @returns `{ status, message, error }`, where `error` is only a machine code (e.g. P1001).
+ */
 export async function checkDatabaseConnection() {
   try {
     await prisma.$connect();
@@ -23,6 +27,10 @@ export async function checkDatabaseConnection() {
   }
 }
 
+/**
+ * Collects runtime versions and the configured public URL for the system info panel.
+ * @returns the Node version, Next.js version and `NEXT_PUBLIC_APP_URL`.
+ */
 export async function getSystemInfo() {
   const nodeVersion = process.version;
   const nextVersion = require('next/package.json').version;

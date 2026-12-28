@@ -10,6 +10,11 @@ import type { Testimonial } from '@prisma/client';
 
 const TestimonialInput = TestimonialSchema.omit({ id: true, createdAt: true, updatedAt: true, userId: true });
 
+/**
+ * Lists every testimonial, including owner ids, for the dashboard.
+ *
+ * Requires an authenticated ADMIN session.
+ */
 export async function getAllTestimonials(): Promise<Testimonial[]> {
   const session = await auth();
   if (session?.user?.role !== Role.ADMIN) {
@@ -24,6 +29,9 @@ export type PublicTestimonial = Pick<
   'id' | 'quote' | 'author' | 'title' | 'avatarUrl' | 'avatarHint'
 >;
 
+/**
+ * Lists testimonials with only the publicly safe fields. Public read.
+ */
 export async function getPublicTestimonials(): Promise<PublicTestimonial[]> {
   return prisma.testimonial.findMany({
     select: {
@@ -37,7 +45,13 @@ export async function getPublicTestimonials(): Promise<PublicTestimonial[]> {
   });
 }
 
-// Create testimonial
+/**
+ * Creates a testimonial owned by the signed-in user.
+ *
+ * Requires an authenticated session (any role). Revalidates `/`.
+ * @param data - validated quote, author, title and avatar fields.
+ * @returns the created testimonial.
+ */
 export async function createTestimonial(data: z.infer<typeof TestimonialInput>) {
   const session = await auth();
   const userId = session?.user?.id;
@@ -49,7 +63,14 @@ export async function createTestimonial(data: z.infer<typeof TestimonialInput>) 
   return testimonial;
 }
 
-// Update testimonial
+/**
+ * Updates a testimonial the caller owns, or any testimonial for an ADMIN.
+ *
+ * Requires an authenticated session. Revalidates `/`.
+ * @param id - id of the testimonial to update.
+ * @param data - replacement quote, author, title and avatar fields.
+ * @returns the updated testimonial.
+ */
 export async function updateTestimonial(id: number, data: z.infer<typeof TestimonialInput>) {
   const session = await auth();
   const userId = session?.user?.id;
@@ -68,7 +89,13 @@ export async function updateTestimonial(id: number, data: z.infer<typeof Testimo
   return testimonial;
 }
 
-// Delete testimonial
+/**
+ * Deletes a testimonial the caller owns, or any testimonial for an ADMIN.
+ *
+ * Requires an authenticated session. Revalidates `/`.
+ * @param id - id of the testimonial to remove.
+ * @returns the deleted testimonial.
+ */
 export async function deleteTestimonial(id: number) {
   const session = await auth();
   const userId = session?.user?.id;

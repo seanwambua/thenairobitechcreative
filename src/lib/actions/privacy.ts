@@ -21,6 +21,7 @@ import { Role } from '@/lib/roles';
 import { POLICY_VERSION } from '@/lib/privacy';
 import { RATE_LIMITS, rateLimitByClientIp } from '@/lib/security/rate-limit';
 
+/** Account columns included in a subject-access export (never credentials). */
 export type ExportedAccount = {
   id: string;
   name: string | null;
@@ -33,6 +34,7 @@ export type ExportedAccount = {
   updatedAt: Date;
 };
 
+/** Machine-readable copy of everything held about one account (export format 1.0). */
 export type UserDataExport = {
   exportedAt: string;
   formatVersion: string;
@@ -80,10 +82,12 @@ export type UserDataExport = {
   }[];
 };
 
+/** Outcome of exportData(): the export payload and filename, or an error message. */
 export type ExportDataResult =
   | { success: true; data: UserDataExport; filename: string }
   | { success: false; error: string };
 
+/** Outcome of deleteMyAccount(): a confirmation message, or an error message. */
 export type DeleteAccountResult =
   | { success: true; message: string }
   | { success: false; error: string };
@@ -91,8 +95,10 @@ export type DeleteAccountResult =
 /**
  * Returns every row we hold that is linked to the signed-in user.
  *
+ * Requires an authenticated session; only ever reads the caller's own rows.
  * `hashedPassword`, OAuth tokens and session tokens are deliberately excluded:
  * they are credentials, not data the user needs a portable copy of.
+ * @returns the export payload plus a timestamped filename, or an error message.
  */
 export async function exportData(): Promise<ExportDataResult> {
   const session = await auth();
@@ -224,11 +230,14 @@ export async function exportData(): Promise<ExportDataResult> {
 /**
  * Deletes the signed-in user's own content and account.
  *
- * Requires the account password and the literal confirmation string `DELETE`.
- * Administrator accounts are blocked so the site cannot be left without an
- * admin through self-service. Account, Session rows cascade from User; posts
- * and projects authored by the user are detached (userId set to null) by the
- * existing foreign keys.
+ * Requires an authenticated non-admin session; rate-limited to 5 password
+ * attempts / 10 min per IP. Requires the account password and the literal
+ * confirmation string `DELETE`. Administrator accounts are blocked so the site
+ * cannot be left without an admin through self-service. Account, Session rows
+ * cascade from User; posts and projects authored by the user are detached
+ * (userId set to null) by the existing foreign keys.
+ * @param input - the account password and the typed confirmation string.
+ * @returns a success message, or the reason the deletion was refused.
  */
 export async function deleteMyAccount(input: {
   password: string;

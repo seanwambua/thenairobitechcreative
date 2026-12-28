@@ -24,6 +24,15 @@ const QuotationInputSchema = z.object({
     .max(5000, 'Project details are too long.'),
 });
 
+/**
+ * Stores a public inquiry submitted from the contact/quotation form.
+ *
+ * No authentication required; rate-limited to 10/min per IP and every field is
+ * validated, with only whitelisted columns written. Revalidates
+ * `/dashboard/quotations`.
+ * @param data - name, email, optional company/service and the message body.
+ * @returns `{ success: true }`.
+ */
 export async function createQuotation(data: {
   name: string;
   email: string;
@@ -67,6 +76,12 @@ export async function createQuotation(data: {
   return { success: true };
 }
 
+/**
+ * Lists all inquiries newest-first.
+ *
+ * Requires an authenticated ADMIN session.
+ * @returns the quotation rows.
+ */
 export async function getQuotations() {
   const session = await auth();
   if (session?.user?.role !== Role.ADMIN) {
@@ -78,6 +93,14 @@ export async function getQuotations() {
   });
 }
 
+/**
+ * Moves an inquiry to a new pipeline status.
+ *
+ * Requires an authenticated ADMIN session. Revalidates `/dashboard/quotations`.
+ * @param id - id of the quotation.
+ * @param status - new status value.
+ * @returns the updated quotation.
+ */
 export async function updateQuotationStatus(id: number, status: QuotationStatus) {
   const session = await auth();
   if (session?.user?.role !== Role.ADMIN) {
@@ -93,6 +116,12 @@ export async function updateQuotationStatus(id: number, status: QuotationStatus)
   return quotation;
 }
 
+/**
+ * Deletes an inquiry.
+ *
+ * Requires an authenticated ADMIN session. Revalidates `/dashboard/quotations`.
+ * @param id - id of the quotation to remove.
+ */
 export async function deleteQuotation(id: number) {
   const session = await auth();
   if (session?.user?.role !== Role.ADMIN) {

@@ -39,6 +39,11 @@ declare module 'next-auth/jwt' {
   }
 }
 
+/**
+ * NextAuth instance: Credentials sign-in via the Prisma adapter with JWT
+ * sessions (1h maxAge) and a jwt callback that re-reads role/status from the
+ * database on each use. Exports the route handlers and the auth helpers.
+ */
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma) as Adapter,

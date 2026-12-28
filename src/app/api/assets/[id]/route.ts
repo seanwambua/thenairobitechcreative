@@ -16,6 +16,11 @@ const AssetUpdateSchema = z.object({
   alt: z.string().optional().nullable(),
 });
 
+/**
+ * `GET /api/assets/[id]` — fetches one media asset. Public read, no auth guard.
+ * @param context - route context whose params carry the numeric asset id.
+ * @returns the asset, or 400 (bad id) / 404 / 503 / 500.
+ */
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
     // 1. Await the params to satisfy the Promise constraint
@@ -41,6 +46,13 @@ export async function GET(request: NextRequest, context: RouteContext) {
   }
 }
 
+/**
+ * `PUT /api/assets/[id]` — replaces an asset's name, url and alt text.
+ *
+ * Requires an authenticated ADMIN session; cross-origin requests are rejected
+ * with 403 and the body is validated against AssetUpdateSchema.
+ * @returns the updated asset, or a 400/401/403/404/500 error.
+ */
 export async function PUT(request: NextRequest, context: RouteContext) {
   // Cookie-authenticated write: reject cross-origin requests (CSRF).
   const crossOrigin = rejectCrossOriginRequest(request);
@@ -82,6 +94,13 @@ export async function PUT(request: NextRequest, context: RouteContext) {
   }
 }
 
+/**
+ * `DELETE /api/assets/[id]` — removes a media asset record.
+ *
+ * Requires an authenticated ADMIN session; cross-origin requests are rejected
+ * with 403.
+ * @returns 204 on success, or a 400/401/403/404/500 error.
+ */
 export async function DELETE(request: NextRequest, context: RouteContext) {
   // Cookie-authenticated write: reject cross-origin requests (CSRF).
   const crossOrigin = rejectCrossOriginRequest(request);

@@ -9,6 +9,10 @@ const FounderMessageSchema = z.object({
   value: z.string().max(20000, 'Message is too long'),
 });
 
+/**
+ * `GET /api/settings/founder-message` — returns the founder's message setting.
+ * Public read, no auth guard; falls back to `{ value: '' }` when unset.
+ */
 export async function GET() {
   try {
     const setting = await prisma.settings.findUnique({
@@ -20,6 +24,13 @@ export async function GET() {
   }
 }
 
+/**
+ * `POST /api/settings/founder-message` — saves the founder's message.
+ *
+ * Requires an authenticated ADMIN session; cross-origin requests are rejected
+ * with 403 and the body is validated against FounderMessageSchema (max 20k chars).
+ * @returns the upserted setting, or a 400/401/403/500 error.
+ */
 export async function POST(request: Request) {
   // Cookie-authenticated write: reject cross-origin requests (CSRF).
   const crossOrigin = rejectCrossOriginRequest(request);

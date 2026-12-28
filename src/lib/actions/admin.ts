@@ -25,6 +25,12 @@ async function validateAdmin(): Promise<{ authorized: boolean; error?: string }>
   }
 }
 
+/**
+ * Lists every user account without credential fields.
+ *
+ * Requires an authenticated ADMIN session; other callers get `{ success: false }`.
+ * Read-only.
+ */
 export async function getUsers(): Promise<ActionResponse<any[]>> {
   const authCheck = await validateAdmin();
   if (!authCheck.authorized) return { success: false, error: authCheck.error! };
@@ -49,6 +55,13 @@ export async function getUsers(): Promise<ActionResponse<any[]>> {
   }
 }
 
+/**
+ * Creates a user account with a hashed password, role and status.
+ *
+ * Requires an authenticated ADMIN session. Revalidates `/dashboard/users`.
+ * @param data - name, email, password, role and status for the new account.
+ * @returns `{ success: true }` with no payload, or the duplicate/invalid error.
+ */
 export async function adminCreateUser(data: {
   name: string;
   email: string;
@@ -88,6 +101,14 @@ export async function adminCreateUser(data: {
   }
 }
 
+/**
+ * Changes a user account approval status.
+ *
+ * Requires an authenticated ADMIN session. Revalidates `/dashboard/users`.
+ * @param userId - id of the account to update.
+ * @param status - new account status.
+ * @returns `{ success: true }`, or the error when the write fails.
+ */
 export async function updateUserStatus(userId: string, status: UserStatus): Promise<ActionResponse> {
   const authCheck = await validateAdmin();
   if (!authCheck.authorized) return { success: false, error: authCheck.error! };
@@ -106,6 +127,14 @@ export async function updateUserStatus(userId: string, status: UserStatus): Prom
   }
 }
 
+/**
+ * Changes a user account role, refusing to demote the acting admin.
+ *
+ * Requires an authenticated ADMIN session. Revalidates `/dashboard/users`.
+ * @param userId - id of the account to update.
+ * @param role - new role to assign.
+ * @returns `{ success: true }`, or the error when the write fails.
+ */
 export async function updateUserRole(userId: string, role: Role): Promise<ActionResponse> {
   const authCheck = await validateAdmin();
   if (!authCheck.authorized) return { success: false, error: authCheck.error! };
@@ -130,6 +159,13 @@ export async function updateUserRole(userId: string, role: Role): Promise<Action
   }
 }
 
+/**
+ * Permanently deletes a user account.
+ *
+ * Requires an authenticated ADMIN session. Revalidates `/dashboard/users`.
+ * @param userId - id of the account to remove.
+ * @returns `{ success: true }`, or the error when the delete fails.
+ */
 export async function deleteUser(userId: string): Promise<ActionResponse> {
   const authCheck = await validateAdmin();
   if (!authCheck.authorized) return { success: false, error: authCheck.error! };

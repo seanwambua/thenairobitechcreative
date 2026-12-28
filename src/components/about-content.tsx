@@ -20,6 +20,12 @@ const values = [
   },
 ];
 
+/**
+ * About page body: mission/vision sections, the parallax skyline and the story
+ * block with the founder's message.
+ * @param founderName - founder name from settings, or null to hide the quote.
+ * @param founderMessage - founder quote from settings, or null to hide the quote.
+ */
 export function AboutContent({
   founderName,
   founderMessage,

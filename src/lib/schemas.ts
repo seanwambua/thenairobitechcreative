@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+/** Icon names a project may use; drives the IconName union. */
 export const iconNames = [
   'Boxes',
   'BookOpen',
@@ -18,9 +19,13 @@ export const iconNames = [
   'Star',
   'ShieldCheck',
 ] as const;
+/** Union of the allowed project icon names. */
 export type IconName = (typeof iconNames)[number];
 
-// Schema for project input. `keyFeatures` is an array for the form, but a string in the DB.
+/**
+ * Schema for project input: `keyFeatures` is an array for the form even though
+ * it is stored as a CSV string in the database.
+ */
 export const ProjectSchema = z.object({
   id: z.number(),
   title: z.string().min(5, 'Title must be at least 5 characters.'),
@@ -41,16 +46,20 @@ export const ProjectSchema = z.object({
   userId: z.string().nullable(),
 });
 
-// Used for create/update actions where some fields are not required.
-// Explicitly omit fields that are handled by the server.
+/**
+ * Create/update payload for projects: server-managed fields (id, timestamps,
+ * userId) are omitted from ProjectSchema.
+ */
 export const ProjectInputSchema = ProjectSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
   userId: true,
 });
+/** Inferred type of a project create/update payload. */
 export type ProjectInputSchemaType = z.infer<typeof ProjectInputSchema>;
 
+/** Schema for a stored testimonial row, including its owner and timestamps. */
 export const TestimonialSchema = z.object({
   id: z.number(),
   quote: z.string().min(10, 'Quote must be at least 10 characters.'),
@@ -63,15 +72,17 @@ export const TestimonialSchema = z.object({
   userId: z.string().nullable(),
 });
 
+/** Create/update payload for testimonials with server-managed fields omitted. */
 export const TestimonialInputSchema = TestimonialSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
   userId: true,
 });
+/** Inferred type of a testimonial create/update payload. */
 export type TestimonialInputSchemaType = z.infer<typeof TestimonialInputSchema>;
 
-// Schema for validating post form input
+/** Schema for validating post form input (no id, slug or timestamps yet). */
 export const PostInputSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters.'),
   description: z
@@ -83,7 +94,7 @@ export const PostInputSchema = z.object({
   authorAvatarUrl: z.string().url().optional(),
 });
 
-// Schema for validating the full Post object, often after retrieval from the DB.
+/** Schema for validating the full Post object, often after retrieval from the DB. */
 export const PostSchema = PostInputSchema.extend({
   id: z.number(),
   slug: z.string(),
@@ -98,4 +109,5 @@ export const PostSchema = PostInputSchema.extend({
   userId: z.string().nullable(),
 });
 
+/** Inferred type of a full post record. */
 export type PostSchemaType = z.infer<typeof PostSchema>;

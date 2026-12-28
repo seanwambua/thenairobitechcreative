@@ -8,6 +8,11 @@ import { routes } from '@/lib/routes';
 // build environment instead. Dev stays on http so local login keeps working.
 const useSecureCookies = process.env.NODE_ENV === 'production';
 
+/**
+ * Edge-safe Auth.js config: login/error pages, the hardened session cookie and
+ * the `authorized` guard that restricts `/dashboard` to approved ADMIN users.
+ * Credentials providers are attached in src/lib/auth.ts.
+ */
 export const authConfig: NextAuthConfig = {
   pages: {
     signIn: routes.login,

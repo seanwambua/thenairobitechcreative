@@ -13,10 +13,13 @@ import {
   type IconName,
 } from '@/lib/schemas';
 
+/** Project shape returned by the project actions: `keyFeatures` parsed into an array. */
 export type Project = z.infer<typeof ProjectSchema>;
 
 /**
  * Fetches all projects from the database and validates them against the schema.
+ * Public read.
+ * @returns every project with `keyFeatures` parsed into an array (empty on error).
  */
 export async function getProjects(): Promise<Project[]> {
   try {
@@ -40,7 +43,8 @@ export async function getProjects(): Promise<Project[]> {
 }
 
 /**
- * Fetches only favorited projects for the homepage.
+ * Fetches only favorited projects for the homepage. Public read.
+ * @returns up to six favourites with `keyFeatures` parsed into an array (empty on error).
  */
 export async function getFavoriteProjects(): Promise<Project[]> {
   try {
@@ -65,6 +69,14 @@ export async function getFavoriteProjects(): Promise<Project[]> {
   }
 }
 
+/**
+ * Toggles a project's homepage favourite flag, capped at six favourites.
+ *
+ * Requires an authenticated ADMIN session. Revalidates `/`, `/dashboard` and
+ * `/dashboard/projects`.
+ * @param id - id of the project to toggle.
+ * @returns `{ success: true }`, or `{ success: false, error }` with the reason.
+ */
 export async function toggleProjectFavorite(id: number): Promise<{ success: boolean; error?: string }> {
   const session = await auth();
   if (session?.user?.role !== Role.ADMIN) {
@@ -104,6 +116,14 @@ export async function toggleProjectFavorite(id: number): Promise<{ success: bool
   }
 }
 
+/**
+ * Creates a project when `id` is absent, otherwise updates the existing one.
+ *
+ * Delegates to createProject/updateProject, which enforce the ADMIN check and
+ * revalidate the public and dashboard project pages.
+ * @param data - project fields, plus an optional `id` to update instead of create.
+ * @returns the persisted project.
+ */
 export async function upsertProject(
   data: ProjectInputSchemaType & { id?: number }
 ): Promise<Project> {
@@ -114,6 +134,14 @@ export async function upsertProject(
   }
 }
 
+/**
+ * Creates a project owned by the signed-in admin.
+ *
+ * Requires an authenticated ADMIN session; validates with ProjectInputSchema.
+ * Revalidates `/`, `/projects` and the dashboard pages.
+ * @param data - project fields; `keyFeatures` is joined into the stored CSV string.
+ * @returns the created project with `keyFeatures` parsed back into an array.
+ */
 export async function createProject(
   data: ProjectInputSchemaType
 ): Promise<Project> {
@@ -154,6 +182,15 @@ export async function createProject(
   return newProject;
 }
 
+/**
+ * Updates an existing project from a partial payload.
+ *
+ * Requires an authenticated ADMIN session; validates with
+ * ProjectInputSchema.partial(). Revalidates `/`, `/projects` and the dashboard pages.
+ * @param id - id of the project to update.
+ * @param data - fields to change.
+ * @returns the updated project with `keyFeatures` parsed back into an array.
+ */
 export async function updateProject(
   id: number,
   data: ProjectInputSchemaType
@@ -198,6 +235,13 @@ export async function updateProject(
   return updatedProject;
 }
 
+/**
+ * Deletes a project.
+ *
+ * Requires an authenticated ADMIN session. Revalidates `/`, `/projects` and the
+ * dashboard pages.
+ * @param id - id of the project to remove.
+ */
 export async function deleteProject(id: number): Promise<void> {
   const session = await auth();
   if (session?.user?.role !== Role.ADMIN) {

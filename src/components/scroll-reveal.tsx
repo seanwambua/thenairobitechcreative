@@ -2,6 +2,12 @@
 
 import { motion, useReducedMotion } from 'framer-motion';
 
+/**
+ * Fades and lifts its children into view on first scroll, falling back to a
+ * plain wrapper when the user prefers reduced motion.
+ * @param children - content to reveal.
+ * @param className - classes applied to the wrapper element.
+ */
 export function ScrollReveal({
   children,
   className,

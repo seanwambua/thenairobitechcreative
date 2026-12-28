@@ -35,6 +35,13 @@ function parseHeardFrom(heardFrom?: string): string[] | null {
   }
 }
 
+/**
+ * Stores a feedback submission after validation and consent checks.
+ *
+ * Requires an authenticated session; rate-limited to 10/min per IP and records
+ * the privacy policy version accepted. Revalidates `/`.
+ * @param formData - content, rating, subject, page, heardFrom and consent fields.
+ */
 export async function createFeedback(formData: FormData) {
   const session = await auth();
 
@@ -109,6 +116,13 @@ export async function createFeedback(formData: FormData) {
   }
 }
 
+/**
+ * Updates feedback the caller owns (or any feedback when the caller is ADMIN).
+ *
+ * Requires an authenticated session. Revalidates `/`.
+ * @param id - id of the feedback row.
+ * @param formData - replacement content, rating, subject, page and heardFrom fields.
+ */
 export async function updateFeedback(id: number, formData: FormData) {
   const session = await auth();
   if (!session?.user) {
@@ -162,6 +176,12 @@ export async function updateFeedback(id: number, formData: FormData) {
   }
 }
 
+/**
+ * Deletes feedback the caller owns (or any feedback when the caller is ADMIN).
+ *
+ * Requires an authenticated session. Revalidates `/`.
+ * @param id - id of the feedback row to remove.
+ */
 export async function deleteFeedback(id: number) {
   const session = await auth();
   if (!session?.user) {

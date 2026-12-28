@@ -34,6 +34,11 @@ async function revalidatePostById(postId: number) {
   }
 }
 
+/**
+ * Lists a post's comments newest-first with a safe subset of author fields.
+ * @param postId - id of the post whose comments are returned.
+ * @returns the comments, each with `user: { id, name, image }`.
+ */
 async function getComments(postId: number) {
     return db.comment.findMany({
         where: { postId },
@@ -42,6 +47,13 @@ async function getComments(postId: number) {
     });
 }
 
+/**
+ * Toggles the pinned flag on a comment.
+ *
+ * Requires an authenticated session; only the comment's author or an ADMIN may
+ * pin. Revalidates the comment's post page.
+ * @param commentId - id of the comment to pin or unpin.
+ */
 export async function togglePinComment(commentId: number) {
   const session = await auth();
   if (!session?.user) {
@@ -67,6 +79,13 @@ export async function togglePinComment(commentId: number) {
   }
 }
 
+/**
+ * Creates a comment on a blog post after validation and consent checks.
+ *
+ * Requires an authenticated session; rate-limited to 10/min per IP and records
+ * that the privacy notice was accepted. Revalidates the post page.
+ * @param formData - `content`, `postId` and `consent` fields from the comment form.
+ */
 export async function createComment(formData: FormData) {
   const session = await auth();
 
@@ -121,6 +140,14 @@ export async function createComment(formData: FormData) {
   }
 }
 
+/**
+ * Updates the body of an existing comment.
+ *
+ * Requires an authenticated session; only the comment's author or an ADMIN may
+ * edit. Revalidates the comment's post page.
+ * @param commentId - id of the comment to edit.
+ * @param content - replacement comment text (must be non-empty).
+ */
 export async function updateComment(commentId: number, content: string) {
   const session = await auth();
 
@@ -157,6 +184,13 @@ export async function updateComment(commentId: number, content: string) {
   }
 }
 
+/**
+ * Deletes a comment.
+ *
+ * Requires an authenticated session; only the comment's author or an ADMIN may
+ * delete. Revalidates the comment's post page.
+ * @param commentId - id of the comment to remove.
+ */
 export async function deleteComment(commentId: number) {
   const session = await auth();
 

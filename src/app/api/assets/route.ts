@@ -11,6 +11,10 @@ const AssetInputSchema = z.object({
   alt: z.string().optional().nullable(),
 });
 
+/**
+ * `GET /api/assets` — lists stored media assets. Public read, no auth guard.
+ * @returns a JSON array of assets, or 500 on database failure.
+ */
 export async function GET() {
   try {
     const assets = await prisma.asset.findMany();
@@ -20,6 +24,13 @@ export async function GET() {
   }
 }
 
+/**
+ * `POST /api/assets` — creates a media asset record.
+ *
+ * Requires an authenticated ADMIN session; cross-origin requests are rejected
+ * with 403 and the body is validated against AssetInputSchema.
+ * @returns the created asset (201), or a 400/401/403/500 error.
+ */
 export async function POST(request: Request) {
   // Cookie-authenticated write: reject cross-origin requests (CSRF).
   const crossOrigin = rejectCrossOriginRequest(request);

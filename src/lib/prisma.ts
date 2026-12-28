@@ -10,4 +10,8 @@ if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma;
 }
 
+/**
+ * Shared PrismaClient instance; cached on `globalThis` outside production so hot
+ * reloads do not open a new connection pool per edit.
+ */
 export default prisma;

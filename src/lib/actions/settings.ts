@@ -5,6 +5,11 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import { Role } from '@/lib/roles';
 
+/**
+ * Reads a single key from the settings table. Public read.
+ * @param key - setting key to look up.
+ * @returns the stored value, or null when the key is unset.
+ */
 export async function getSetting(key: string): Promise<string | null> {
   const result = await prisma.settings.findUnique({
     where: { key },
@@ -12,6 +17,11 @@ export async function getSetting(key: string): Promise<string | null> {
   return result?.value ?? null;
 }
 
+/**
+ * Reads several settings keys in one query, filling gaps with null. Public read.
+ * @param keys - setting keys to look up; an empty list returns an empty object.
+ * @returns a map of key to its stored value or null.
+ */
 export async function getSettings(
   keys: string[] = []
 ): Promise<Record<string, string | null>> {
@@ -31,6 +41,14 @@ export async function getSettings(
   return settings;
 }
 
+/**
+ * Creates or overwrites a single setting value.
+ *
+ * Requires an authenticated ADMIN session. Revalidates the root and dashboard
+ * layouts.
+ * @param key - setting key to upsert.
+ * @param value - new value.
+ */
 export async function updateSetting(key: string, value: string | null) {
   const session = await auth();
   if (session?.user?.role !== Role.ADMIN) {
@@ -48,6 +66,13 @@ export async function updateSetting(key: string, value: string | null) {
   revalidatePath('/dashboard', 'layout');
 }
 
+/**
+ * Upserts many settings in one transaction.
+ *
+ * Requires an authenticated ADMIN session. Revalidates the root and dashboard
+ * layouts plus `/services`.
+ * @param data - map of setting key to new value.
+ */
 export async function updateSettings(data: Record<string, string | null>) {
   const session = await auth();
   if (session?.user?.role !== Role.ADMIN) {

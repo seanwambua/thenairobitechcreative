@@ -4,6 +4,10 @@ import Image from 'next/image';
 import { useRef } from 'react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 
+/**
+ * Nairobi skyline header image that drifts on scroll; static when the user
+ * prefers reduced motion.
+ */
 export function ParallaxSkyline() {
   const ref = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
