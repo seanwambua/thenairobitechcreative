@@ -121,9 +121,9 @@ function DashboardView({
               className="h-16 w-16 rounded-full"
             />
             <div>
-              <h3 className="text-lg font-semibold">Founder's Name</h3>
+              <h3 className="text-lg font-semibold">Founder&apos;s Name</h3>
               <p className="text-sm text-muted-foreground">
-                "Your success is our priority. We're here to help you achieve your goals."
+                &quot;Your success is our priority. We&apos;re here to help you achieve your goals.&quot;
               </p>
             </div>
           </CardContent>

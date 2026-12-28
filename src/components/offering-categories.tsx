@@ -9,7 +9,7 @@ export function OfferingCategories() {
           Built for you in every season.
         </h2>
         <p className="mt-4 text-lg text-muted-foreground">
-          Whether you're starting with a big idea or ready to scale, The
+          Whether you&apos;re starting with a big idea or ready to scale, The
           Nairobi Tech Creative is built for you.
         </p>
         <h3 className="mt-4 text-lg font-semibold text-orange-400">
@@ -53,7 +53,7 @@ export function OfferingCategories() {
       </div>
       <div className="mt-12 mx-auto max-w-4xl text-center">
         <blockquote className="border-l-4 border-primary pl-4 italic text-muted-foreground">
-          What makes us different? We don't hand you a service list and
+          What makes us different? We don&apos;t hand you a service list and
           ask you to choose. We get to understand where you are on your journey, assess then
           recommend the right starting point. Most of our clients grow through
           both tracks naturally.

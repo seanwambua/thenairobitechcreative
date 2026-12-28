@@ -111,6 +111,9 @@ const Carousel = React.forwardRef<
         return;
       }
 
+      // Embla's documented pattern: notify the parent once the api exists, then
+      // keep the prev/next button state in sync with carousel events.
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- subscribing to the embla-carousel instance requires the initial sync in this effect
       onSelect(api);
       api.on('reInit', onSelect);
       api.on('select', onSelect);

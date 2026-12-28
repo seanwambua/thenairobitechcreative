@@ -27,7 +27,7 @@ export default function FounderMessage() {
 
   return (
     <div className="bg-white p-4 rounded-lg shadow-md">
-      <h2 className="text-lg font-semibold mb-4">Founder's Message</h2>
+      <h2 className="text-lg font-semibold mb-4">Founder&apos;s Message</h2>
       <textarea
         className="w-full p-2 border rounded-md"
         rows={4}

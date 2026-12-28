@@ -12,7 +12,14 @@ import {
   CarouselPrevious,
 } from '@/components/ui/carousel';
 
-export function Testimonials({ testimonials }: { testimonials: Testimonial[] }) {
+export function Testimonials({
+  testimonials,
+}: {
+  testimonials: Pick<
+    Testimonial,
+    'id' | 'quote' | 'author' | 'title' | 'avatarUrl' | 'avatarHint'
+  >[];
+}) {
   if (!testimonials || testimonials.length === 0) {
     return null;
   }
@@ -26,7 +33,7 @@ export function Testimonials({ testimonials }: { testimonials: Testimonial[] }) 
       className="mx-auto w-full max-w-4xl"
     >
       <CarouselContent>
-        {testimonials.map((testimonial: Testimonial, index: number) => (
+        {testimonials.map((testimonial, index) => (
           <CarouselItem key={index} className="md:basis-1/2 lg:basis-1/3">
             <div className="p-1">
               <Card className="h-full">

@@ -1,5 +1,10 @@
 import { v2 as cloudinary } from 'cloudinary';
 import { NextResponse } from 'next/server';
+import { auth } from '@/lib/auth';
+import { Role } from '@/lib/roles';
+import { rejectCrossOriginRequest } from '@/lib/security/origin';
+import { RATE_LIMITS, rateLimitRequest } from '@/lib/security/rate-limit';
+import { describeError } from '@/lib/security/log';
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -7,25 +12,69 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
+// Only accept small image data-URLs; the endpoint is admin-only and uploads
+// server-side, so no client-supplied signature or timestamp is trusted.
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const DATA_URL_PATTERN = /^data:image\/(png|jpe?g|webp|gif);base64,/i;
+
 export async function POST(request: Request) {
-  const { file, signature, timestamp } = await request.json();
+  // Cookie-authenticated write: reject cross-origin requests (CSRF).
+  const crossOrigin = rejectCrossOriginRequest(request);
+  if (crossOrigin) return crossOrigin;
 
-  const expectedSignature = cloudinary.utils.api_sign_request(
-    {
-      timestamp: timestamp,
-    },
-    process.env.CLOUDINARY_API_SECRET as string
-  );
-
-  if (signature !== expectedSignature) {
-    return NextResponse.json({ error: 'Invalid signature' }, { status: 401 });
+  const session = await auth();
+  if (session?.user?.role !== Role.ADMIN) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const { secure_url } = await cloudinary.uploader.upload(file, {
-    timestamp: timestamp,
-    signature: signature,
-    api_key: process.env.CLOUDINARY_API_KEY as string,
-  });
+  // 20 uploads/min per IP (in-memory, per instance).
+  const limit = rateLimitRequest(request, 'upload', RATE_LIMITS.upload);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Too many uploads. Please try again shortly.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limit.retryAfterSeconds) },
+      }
+    );
+  }
 
-  return NextResponse.json({ secure_url });
+  // Refuse oversized bodies before buffering/parsing them as JSON.
+  const contentLength = Number(request.headers.get('content-length') || 0);
+  if (contentLength > 8 * 1024 * 1024) {
+    return NextResponse.json({ error: 'Image too large (max 5MB)' }, { status: 413 });
+  }
+
+  let body: { file?: unknown };
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+  }
+
+  const { file } = body;
+  if (typeof file !== 'string' || !DATA_URL_PATTERN.test(file)) {
+    return NextResponse.json(
+      { error: 'Expected an image data URL in `file`' },
+      { status: 400 }
+    );
+  }
+
+  const base64 = file.slice(file.indexOf(',') + 1);
+  const decodedSize = Math.floor((base64.length * 3) / 4);
+  if (decodedSize > MAX_UPLOAD_BYTES) {
+    return NextResponse.json({ error: 'Image too large (max 5MB)' }, { status: 413 });
+  }
+
+  try {
+    const { secure_url } = await cloudinary.uploader.upload(file, {
+      resource_type: 'image',
+      folder: 'thenairobitechcreative',
+    });
+
+    return NextResponse.json({ secure_url });
+  } catch (error) {
+    console.error('[UPLOAD_ERROR]:', describeError(error));
+    return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
+  }
 }

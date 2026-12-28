@@ -5,15 +5,37 @@ import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import { getUserById } from '@/lib/actions/get-user-by-id';
+import { RATE_LIMITS, rateLimitByClientIp } from '@/lib/security/rate-limit';
+import { describeError } from '@/lib/security/log';
 
 const LikeInputSchema = z.object({
   postId: z.number(),
 });
 
+// Blog routes are served at /blog/[slug], so a post id cannot be revalidated directly.
+async function revalidatePostById(postId: number) {
+  try {
+    const post = await prisma.post.findUnique({
+      where: { id: postId },
+      select: { slug: true },
+    });
+    revalidatePath(post ? `/blog/${post.slug}` : '/blog');
+  } catch (error) {
+    console.error('[LIKE_REVALIDATE_ERROR]:', describeError(error));
+    revalidatePath('/blog');
+  }
+}
+
 export async function likePost(data: z.infer<typeof LikeInputSchema>) {
   const session = await auth();
   if (!session?.user?.id) {
     throw new Error('You must be signed in to like a post.');
+  }
+
+  // Public write: 10 likes/min per IP.
+  const limit = await rateLimitByClientIp('like:create', RATE_LIMITS.publicWrite);
+  if (!limit.allowed) {
+    throw new Error('Too many requests. Please try again shortly.');
   }
 
   const user = await getUserById(session.user.id);
@@ -44,7 +66,7 @@ export async function likePost(data: z.infer<typeof LikeInputSchema>) {
     },
   });
 
-  revalidatePath(`/blog/${newLike.postId}`);
+  await revalidatePostById(newLike.postId);
   return newLike;
 }
 
@@ -71,7 +93,7 @@ export async function unlikePost(data: z.infer<typeof LikeInputSchema>) {
     },
   });
 
-  revalidatePath(`/blog/${deletedLike.postId}`);
+  await revalidatePostById(deletedLike.postId);
   return deletedLike;
 }
 

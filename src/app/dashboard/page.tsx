@@ -6,6 +6,13 @@ import type { IconName } from '@/lib/schemas';
 export const dynamic = 'force-dynamic';
 
 export default async function DashboardPage() {
+  let stats = {
+    postCount: 0,
+    projectCount: 0,
+    testimonialCount: 0,
+    recentProjects: [] as Project[],
+  };
+
   try {
     const [postCount, projectCount, testimonialCount, recentProjectsFromDb] =
       await Promise.all([
@@ -30,24 +37,18 @@ export default async function DashboardPage() {
       userId: p.userId || null,
     }));
 
-    return (
-      <DashboardView
-        postCount={postCount}
-        projectCount={projectCount}
-        testimonialCount={testimonialCount}
-        recentProjects={recentProjects}
-      />
-    );
+    stats = { postCount, projectCount, testimonialCount, recentProjects };
   } catch (error) {
+    // Fall back to the default/empty values rendered below
     console.error('Failed to fetch dashboard data:', error);
-    // Render the view with default/empty values in case of an error
-    return (
-      <DashboardView
-        postCount={0}
-        projectCount={0}
-        testimonialCount={0}
-        recentProjects={[]}
-      />
-    );
   }
+
+  return (
+    <DashboardView
+      postCount={stats.postCount}
+      projectCount={stats.projectCount}
+      testimonialCount={stats.testimonialCount}
+      recentProjects={stats.recentProjects}
+    />
+  );
 }

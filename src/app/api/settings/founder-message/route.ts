@@ -1,5 +1,13 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
 import prisma from '@/lib/prisma';
+import { auth } from '@/lib/auth';
+import { Role } from '@/lib/roles';
+import { rejectCrossOriginRequest } from '@/lib/security/origin';
+
+const FounderMessageSchema = z.object({
+  value: z.string().max(20000, 'Message is too long'),
+});
 
 export async function GET() {
   try {
@@ -13,8 +21,25 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  // Cookie-authenticated write: reject cross-origin requests (CSRF).
+  const crossOrigin = rejectCrossOriginRequest(request);
+  if (crossOrigin) return crossOrigin;
+
+  const session = await auth();
+  if (session?.user?.role !== Role.ADMIN) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
-    const { value } = await request.json();
+    const parsed = FounderMessageSchema.safeParse(await request.json());
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Invalid founder message', fields: parsed.error.flatten().fieldErrors },
+        { status: 400 }
+      );
+    }
+
+    const { value } = parsed.data;
     const updatedSetting = await prisma.settings.upsert({
       where: { key: 'founder-message' },
       update: { value },

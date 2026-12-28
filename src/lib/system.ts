@@ -3,12 +3,20 @@ import prisma from '@/lib/prisma';
 export async function checkDatabaseConnection() {
   try {
     await prisma.$connect();
-    return { status: 'ok', message: 'Database connection successful.' };
-  } catch (error: any) {
+    return {
+      status: 'ok',
+      message: 'Database connection successful.',
+      error: '',
+    };
+  } catch (error) {
+    // Redacted: surface only the machine error code (e.g. P1001), never the
+    // raw driver message which can embed host/credential details from
+    // DATABASE_URL. The result is rendered in the admin troubleshooting page.
+    const code = (error as { code?: unknown }).code;
     return {
       status: 'error',
       message: 'Database connection failed.',
-      error: error.message,
+      error: typeof code === 'string' ? code : 'DB_CONNECTION_ERROR',
     };
   } finally {
     await prisma.$disconnect();

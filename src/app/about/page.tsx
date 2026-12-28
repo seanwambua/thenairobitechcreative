@@ -1,10 +1,43 @@
 
 import { Cta } from '@/components/cta';
-import { AboutClient } from './about-client';
+import { AboutContent } from '@/components/about-content';
 import { getSettings } from '@/lib/actions/settings';
 import { DbUninitializedError as DbUninitializedErrorComponent } from '@/components/db-uninitialized-error';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { DbUninitializedError } from '@/lib/errors';
+import type { Metadata } from 'next';
+
+const siteName = 'The Nairobi Tech Creative';
+
+const pageTitle = 'About Us';
+
+const pageDescription =
+  'Our mission, our vision and the values behind The Nairobi Tech Creative — empowering businesses with transformative digital solutions that are effective and aligned with their vision for success.';
+
+export const metadata: Metadata = {
+  title: pageTitle,
+  description: pageDescription,
+  alternates: { canonical: '/about' },
+  openGraph: {
+    type: 'website',
+    url: '/about',
+    siteName,
+    title: `${pageTitle} | ${siteName}`,
+    description: pageDescription,
+    images: [
+      {
+        url: placeholderImages.logo.imageUrl,
+        alt: `${siteName} logo`,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${pageTitle} | ${siteName}`,
+    description: pageDescription,
+    images: [placeholderImages.logo.imageUrl],
+  },
+};
 
 type Settings = {
   founderImage: string | null;
@@ -32,7 +65,12 @@ async function getPageData(): Promise<{
     };
     return { settings, error: null };
   } catch (error: any) {
-    if (error.message.includes('no such table')) {
+    const message: string = error?.message ?? '';
+    if (
+      error?.code === 'P2021' ||
+      message.includes('no such table') ||
+      message.includes('does not exist')
+    ) {
       return { settings: null, error: new DbUninitializedError() };
     }
     throw error;
@@ -46,14 +84,11 @@ export default async function AboutPage() {
     return <DbUninitializedErrorComponent />;
   }
 
-  const founderImage =
-    settings?.founderImage ?? placeholderImages.founderImage.imageUrl;
   const logoUrl = settings?.logo ?? null;
 
   return (
     <>
-      <AboutClient
-        founderImage={founderImage}
+      <AboutContent
         founderName={settings?.founderName ?? null}
         founderMessage={settings?.founderMessage ?? null}
       />

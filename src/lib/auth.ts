@@ -6,6 +6,7 @@ import bcrypt from 'bcryptjs';
 import { Role } from '@/lib/roles';
 import { authConfig } from '@/lib/auth.config';
 import { type Adapter } from 'next-auth/adapters';
+import { describeError } from '@/lib/security/log';
 
 /**
  * Custom Error Class for granular UI feedback
@@ -84,12 +85,55 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             status: user.status,
           };
         } catch (error) {
+          // Re-throw deliberate approval errors; everything else is logged as a
+          // redacted summary (never the credentials or user row).
           if (error instanceof Error) throw error;
-          console.error("[AUTH_CRITICAL_ERROR]:", error);
+          console.error('[AUTH_CRITICAL_ERROR]:', describeError(error));
           return null;
         }
       },
     }),
   ],
-  session: { strategy: 'jwt' },
+  callbacks: {
+    // Keep the callbacks defined in auth.config.ts (authorized / session) and
+    // override only the jwt callback so we can re-check the DB on every request.
+    ...authConfig.callbacks,
+    async jwt({ token, user }) {
+      if (user) {
+        token.id = user.id;
+        token.role = user.role;
+        token.status = user.status;
+      }
+
+      // JWT claims are only seeded at sign-in, so re-read role/status from the DB
+      // on each use: a deleted, demoted or unapproved user loses access within maxAge.
+      const userId = token.id ?? token.sub;
+      if (userId) {
+        try {
+          const dbUser = await prisma.user.findUnique({
+            where: { id: userId },
+            select: { role: true, status: true },
+          });
+
+          if (dbUser) {
+            token.role = dbUser.role as Role;
+            token.status = dbUser.status;
+          } else {
+            // Account no longer exists: strip identity and privileges from the token.
+            token.id = '';
+            token.sub = '';
+            token.role = Role.USER;
+            token.status = 'REJECTED';
+          }
+        } catch (error) {
+          // Only the error name/code is logged; the token and user id stay out
+          // of the logs.
+          console.error('[AUTH_JWT_REFRESH_ERROR]:', describeError(error));
+        }
+      }
+
+      return token;
+    },
+  },
+  session: { strategy: 'jwt', maxAge: 3600 },
 });

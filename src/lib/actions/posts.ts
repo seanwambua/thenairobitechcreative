@@ -3,7 +3,7 @@
 import prisma from '@/lib/prisma';
 import { revalidatePath } from 'next/cache';
 import { PostSchema, PostInputSchema } from '@/lib/schemas';
-import type { Post } from '@/app/generated/prisma';
+import type { Post } from '@prisma/client';
 import  { PostSummary } from '@/lib/definitions';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { z } from 'zod';

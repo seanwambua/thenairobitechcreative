@@ -1,5 +1,7 @@
 'use client';
+import Link from 'next/link';
 import { Stamp } from '@/components/stamp';
+import { PRIVACY_PATH } from '@/lib/privacy';
 
 export function FooterUI({ logoUrl }: { logoUrl: string | null }) {
   return (
@@ -13,10 +15,26 @@ export function FooterUI({ logoUrl }: { logoUrl: string | null }) {
             The Nairobi Tech Creative
           </span>
         </div>
-        <p className="text-sm text-muted-foreground">
-          © {new Date().getFullYear()} The Nairobi Tech Creative. All rights
-          reserved.
-        </p>
+        <div className="flex flex-col items-center gap-2 sm:items-end">
+          <p className="text-sm text-muted-foreground">
+            © {new Date().getFullYear()} The Nairobi Tech Creative. All rights
+            reserved.
+          </p>
+          <nav aria-label="Legal" className="flex items-center gap-4 text-sm">
+            <Link
+              href={PRIVACY_PATH}
+              className="text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              href="/#contact"
+              className="text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+            >
+              Contact
+            </Link>
+          </nav>
+        </div>
       </div>
     </footer>
   );

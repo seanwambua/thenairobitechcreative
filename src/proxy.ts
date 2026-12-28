@@ -1,5 +1,10 @@
-import { auth } from '@/lib/auth'; // Ensure this points to your Auth.js config
+import NextAuth from 'next-auth';
+import { authConfig } from '@/lib/auth.config';
 import { NextResponse } from 'next/server';
+
+// Edge-safe: built from authConfig only, so the middleware bundle never pulls
+// in PrismaClient / PrismaAdapter / bcryptjs (no DB round-trip per request).
+const { auth } = NextAuth(authConfig);
 
 // 1. Scalable Routing Configuration
 const AUTH_ROUTES = ['/login', '/signup'];

@@ -99,7 +99,7 @@ export function ServicesSelector() {
                   
                   {!showForm && (
                     <Button size="lg" onClick={() => setShowForm(true)}>
-                      Interested? Let's talk <ArrowRight className="ml-2 h-5 w-5" />
+                      Interested? Let&apos;s talk <ArrowRight className="ml-2 h-5 w-5" />
                     </Button>
                   )}
 
@@ -111,7 +111,7 @@ export function ServicesSelector() {
                         exit={{ opacity: 0, y: 10 }}
                         transition={{ duration: 0.3 }}
                       >
-                        <h3 className="text-2xl font-bold mb-6">Interested? Let's talk.</h3>
+                        <h3 className="text-2xl font-bold mb-6">Interested? Let&apos;s talk.</h3>
                         <ContactForm subject={selectedService.title} />
                       </motion.div>
                     )}

@@ -2,12 +2,34 @@ import type { NextAuthConfig } from 'next-auth';
 import { Role } from '@/lib/roles';
 import { routes } from '@/lib/routes';
 
+// Secure cookies are mandatory behind HTTPS in production. Auth.js would infer
+// this from the request URL, but an http:// misconfiguration (or a proxy that
+// hides the scheme) would silently downgrade the session cookie; pin it to the
+// build environment instead. Dev stays on http so local login keeps working.
+const useSecureCookies = process.env.NODE_ENV === 'production';
+
 export const authConfig: NextAuthConfig = {
   pages: {
     signIn: routes.login,
     error: '/unauthorized',
   },
   providers: [], 
+  // Explicit cookie hardening (matches Auth.js defaults, but pinned here so a
+  // dependency default change cannot weaken it):
+  //  - session token: httpOnly, SameSite=Lax, Path=/, Secure + __Secure- prefix in prod
+  //  - JWT session lifetime is capped by session.maxAge in src/lib/auth.ts (1h)
+  useSecureCookies,
+  cookies: {
+    sessionToken: {
+      name: `${useSecureCookies ? '__Secure-' : ''}authjs.session-token`,
+      options: {
+        httpOnly: true,
+        sameSite: 'lax',
+        path: '/',
+        secure: useSecureCookies,
+      },
+    },
+  },
   callbacks: {
     async authorized({ auth, request: { nextUrl } }) {
       const isLoggedIn = !!auth?.user;

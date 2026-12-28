@@ -23,7 +23,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import {
   Select,
   SelectContent,
@@ -33,8 +33,11 @@ import {
 } from '@/components/ui/select';
 import { services } from '@/lib/data';
 import { Logo } from './logo';
+import { useIsClient } from '@/hooks/use-is-client';
 import { createQuotation } from '@/lib/actions/quotations';
 import { Loader2 } from 'lucide-react';
+import Link from 'next/link';
+import { COLLECTION_NOTICE, PRIVACY_PATH } from '@/lib/privacy';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -54,12 +57,8 @@ interface InquirySheetProps {
 export function InquirySheet({ children, logoUrl }: InquirySheetProps) {
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useIsClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -208,6 +207,18 @@ export function InquirySheet({ children, logoUrl }: InquirySheetProps) {
                     </FormItem>
                   )}
                 />
+                <p className="text-xs text-muted-foreground">
+                  {COLLECTION_NOTICE}{' '}
+                  <Link
+                    href={PRIVACY_PATH}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4 hover:text-primary"
+                  >
+                    Privacy Policy
+                  </Link>
+                  .
+                </p>
                 <Button type="submit" className="w-full" size="lg" disabled={isSubmitting}>
                   {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Submit Inquiry

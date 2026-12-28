@@ -5,8 +5,8 @@
       "src": "package.json",
       "use": "@vercel/next",
       "config": {
-        "installCommand": "npm install",
-        "buildCommand": "npx prisma generate && npm run build"
+        "installCommand": "pnpm install --frozen-lockfile",
+        "buildCommand": "pnpm run build"
       }
     }
   ]

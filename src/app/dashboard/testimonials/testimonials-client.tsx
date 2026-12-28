@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import {
@@ -43,7 +43,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { TestimonialEditorSheet } from '@/components/testimonial-editor-sheet';
-import { deleteTestimonial, getAllTestimonials } from '@/lib/actions/testimonials';
+import { deleteTestimonial } from '@/lib/actions/testimonials';
 import { Role } from '@/lib/roles';
 import type { Testimonial } from '@prisma/client';
 import { cn } from '@/lib/utils';
@@ -57,17 +57,13 @@ export function TestimonialsClient({
 }: TestimonialsClientProps) {
   const router = useRouter();
   const { data: session } = useSession();
-  const [testimonials, setTestimonials] = useState<Testimonial[]>(initialTestimonials);
+  const testimonials = initialTestimonials;
   const [searchQuery, setSearchQuery] = useState('');
   const [isEditorOpen, setEditorOpen] = useState(false);
   const [editingTestimonial, setEditingTestimonial] = useState<Testimonial | null>(null);
   const [isDeleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [testimonialToDelete, setTestimonialToDelete] = useState<Testimonial | null>(null);
   const { toast } = useToast();
-
-  useEffect(() => {
-    setTestimonials(initialTestimonials);
-  }, [initialTestimonials]);
 
   const filteredTestimonials = useMemo(() => {
     return testimonials.filter((t) => {
@@ -99,12 +95,11 @@ export function TestimonialsClient({
     if (testimonialToDelete) {
       try {
         await deleteTestimonial(testimonialToDelete.id);
-        const updatedTestimonials = testimonials.filter(t => t.id !== testimonialToDelete.id);
-        setTestimonials(updatedTestimonials);
         toast({
           title: 'Testimonial Deleted',
           description: `The testimonial from "${testimonialToDelete.author}" has been removed.`,
         });
+        router.refresh();
       } catch (e: any) {
         toast({
           variant: 'destructive',
@@ -120,17 +115,8 @@ export function TestimonialsClient({
 
   const handleSave = async () => {
     setEditorOpen(false);
-    try {
-      const updatedTestimonials = await getAllTestimonials();
-      const testimonials = JSON.parse(JSON.stringify(updatedTestimonials));
-      setTestimonials(testimonials);
-    } catch (error) {
-      toast({
-        variant: 'destructive',
-        title: 'Error',
-        description: 'Could not refresh testimonials. Please refresh the page.',
-      });
-    }
+    // Reload the server-rendered list so the newly saved testimonial appears.
+    router.refresh();
   };
 
   const isOwner = (testimonial: Testimonial) => {
@@ -233,7 +219,7 @@ export function TestimonialsClient({
                     <div className="relative">
                       <Quote className="absolute -left-2 -top-2 h-8 w-8 text-primary/10 -z-0" />
                       <p className="relative z-10 text-sm italic text-muted-foreground line-clamp-4 leading-relaxed">
-                        "{testimonial.quote}"
+                        &quot;{testimonial.quote}&quot;
                       </p>
                     </div>
                   </CardContent>
@@ -268,7 +254,7 @@ export function TestimonialsClient({
             <AlertDialogTitle>Delete Testimonial?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete the
-              testimonial from "{testimonialToDelete?.author}".
+              testimonial from &quot;{testimonialToDelete?.author}&quot;.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

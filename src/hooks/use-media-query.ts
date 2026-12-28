@@ -3,19 +3,20 @@
 import * as React from 'react';
 
 export function useMediaQuery(query: string) {
-  const [value, setValue] = React.useState(false);
+  const subscribe = React.useCallback(
+    (onStoreChange: () => void) => {
+      const result = window.matchMedia(query);
+      result.addEventListener('change', onStoreChange);
+      return () => result.removeEventListener('change', onStoreChange);
+    },
+    [query]
+  );
 
-  React.useEffect(() => {
-    function onChange(event: MediaQueryListEvent) {
-      setValue(event.matches);
-    }
+  const getSnapshot = React.useCallback(
+    () => window.matchMedia(query).matches,
+    [query]
+  );
 
-    const result = window.matchMedia(query);
-    setValue(result.matches);
-    result.addEventListener('change', onChange);
-
-    return () => result.removeEventListener('change', onChange);
-  }, [query]);
-
-  return value;
+  // Server / hydration snapshot: media queries cannot be known on the server.
+  return React.useSyncExternalStore(subscribe, getSnapshot, () => false);
 }

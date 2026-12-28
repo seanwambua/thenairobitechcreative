@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { auth } from '@/lib/auth';
 import { Role } from '@/lib/roles';
+import { describeError } from '@/lib/security/log';
 import {
   ProjectSchema,
   ProjectInputSchema,
@@ -33,7 +34,7 @@ export async function getProjects(): Promise<Project[]> {
       };
     });
   } catch (error) {
-    console.error('[GET_PROJECTS_ERROR]:', error);
+    console.error('[GET_PROJECTS_ERROR]:', describeError(error));
     return [];
   }
 }
@@ -59,7 +60,7 @@ export async function getFavoriteProjects(): Promise<Project[]> {
       };
     });
   } catch (error) {
-    console.error('[GET_FAVORITE_PROJECTS_ERROR]:', error);
+    console.error('[GET_FAVORITE_PROJECTS_ERROR]:', describeError(error));
     return [];
   }
 }
@@ -98,7 +99,7 @@ export async function toggleProjectFavorite(id: number): Promise<{ success: bool
     revalidatePath('/dashboard/projects');
     return { success: true };
   } catch (error) {
-    console.error('[TOGGLE_FAVORITE_ERROR]:', error);
+    console.error('[TOGGLE_FAVORITE_ERROR]:', describeError(error));
     return { success: false, error: 'Failed to update favorite status.' };
   }
 }

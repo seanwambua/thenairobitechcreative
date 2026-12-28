@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { useForm } from 'react-hook-form';
@@ -66,48 +66,41 @@ export function ProjectEditorDialog({
   project,
   onSave,
 }: ProjectEditorDialogProps) {
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogContent className="max-h-[95vh] w-full max-w-4xl p-0">
+        {/* DialogContent unmounts when closed, so the form initialises fresh on every open */}
+        <ProjectEditorForm project={project} onSave={onSave} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ProjectEditorForm({
+  project,
+  onSave,
+}: {
+  project: Project | null;
+  onSave: () => void;
+}) {
   const { toast } = useToast();
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(
+    project ? project.imageUrl : placeholderImages.enterpriseB.imageUrl
+  );
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
   const form = useForm<ProjectFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      title: '',
-      description: '',
-      keyFeatures: '',
-      icon: 'Boxes',
-      gridSpan: 'col-span-12',
-      url: '',
+      title: project?.title ?? '',
+      description: project?.description ?? '',
+      keyFeatures: project?.keyFeatures.join(', ') ?? '',
+      icon: project?.icon ?? 'Boxes',
+      gridSpan: project?.gridSpan ?? 'col-span-12',
+      url: project?.url ?? '',
     },
   });
-
-  useEffect(() => {
-    if (isOpen) {
-      if (project) {
-        form.reset({
-          title: project.title,
-          description: project.description,
-          keyFeatures: project.keyFeatures.join(', '),
-          icon: project.icon,
-          gridSpan: project.gridSpan,
-          url: project.url || '',
-        });
-        setImagePreview(project.imageUrl);
-      } else {
-        form.reset({
-          title: '',
-          description: '',
-          keyFeatures: '',
-          icon: 'Boxes',
-          gridSpan: 'col-span-12',
-          url: '',
-        });
-        setImagePreview(placeholderImages.enterpriseB.imageUrl);
-      }
-    }
-  }, [project, form, isOpen]);
 
   const handleUploadSuccess = (result: any) => {
     const secure_url = result.info.secure_url;
@@ -154,8 +147,7 @@ export function ProjectEditorDialog({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogContent className="max-h-[95vh] w-full max-w-4xl p-0">
+    <>
         <DialogHeader className="p-6 pb-0">
           <DialogTitle>
             {project ? 'Edit Project' : 'Create New Project'}
@@ -330,7 +322,6 @@ export function ProjectEditorDialog({
             </DialogFooter>
           </form>
         </Form>
-      </DialogContent>
-    </Dialog>
+    </>
   );
 }

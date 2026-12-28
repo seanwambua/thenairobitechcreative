@@ -3,7 +3,6 @@
 
 generator client {
   provider = "prisma-client-js"
-  output = "../src/app/generated/prisma"
 }
 
 datasource db {
@@ -232,4 +231,8 @@ model Feedback {
   updatedAt DateTime @updatedAt
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Evidence of consent to the privacy notice (DPA 2019 s.32(1)): which
+  // notice version the data subject agreed to, and when.
+  consentVersion String?
+  consentAt      DateTime?
 }

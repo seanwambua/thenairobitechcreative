@@ -7,7 +7,6 @@ import { ServicesSelector } from '@/components/services-selector';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { OfferingCategories } from '@/components/offering-categories';
-import { CommentWithUser } from '@/lib/definitions';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -31,7 +30,7 @@ const cardVariants = {
   },
 };
 
-export default function ServicesClient({ comments }: { comments: CommentWithUser[] }) {
+export default function ServicesClient() {
 
   return (
     <div className="bg-background text-foreground">

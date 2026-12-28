@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { createUser } from '@/lib/actions/users';
 import Link from 'next/link';
+import { PrivacyConsent } from '@/components/privacy/privacy-consent';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -31,6 +32,7 @@ const formSchema = z.object({
 
 export function SignupClient() {
   const [isLoading, setIsLoading] = useState(false);
+  const [consent, setConsent] = useState(false);
   const router = useRouter();
   const { toast } = useToast();
 
@@ -44,6 +46,16 @@ export function SignupClient() {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!consent) {
+      toast({
+        variant: 'destructive',
+        title: 'Consent required',
+        description:
+          'Please agree to the Privacy Policy before creating an account.',
+      });
+      return;
+    }
+
     setIsLoading(true);
     try {
       const response = await createUser(values);
@@ -152,7 +164,13 @@ export function SignupClient() {
                   </FormItem>
                 )}
               />
-              <Button type="submit" className="w-full" disabled={isLoading}>
+              <PrivacyConsent
+                id="signup-privacy-consent"
+                checked={consent}
+                onCheckedChange={setConsent}
+                disabled={isLoading}
+              />
+              <Button type="submit" className="w-full" disabled={isLoading || !consent}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Create Account
               </Button>

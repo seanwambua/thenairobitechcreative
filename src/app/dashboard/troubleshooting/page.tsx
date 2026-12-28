@@ -31,14 +31,28 @@ import { checkDatabaseConnection, getSystemInfo } from '@/lib/system';
 
 async function reinitializeDatabase() {
   'use server';
+  const session = await auth();
+  if (session?.user?.role !== Role.ADMIN) {
+    return { success: false, error: 'Unauthorized' };
+  }
   try {
     console.log('Re-initializing database from troubleshooting page...');
     await seedDatabase();
     console.log('Database re-initialized successfully.');
     revalidatePath('/dashboard/troubleshooting');
+    return { success: true };
   } catch (error) {
     console.error('Failed to re-initialize database:', error);
     throw new Error('Database re-initialization failed.');
+  }
+}
+
+// <form action> requires a void-returning action, so wrap the action above.
+async function reinitializeDatabaseAction() {
+  'use server';
+  const result = await reinitializeDatabase();
+  if (!result.success) {
+    console.error('Re-initialize database rejected:', result.error);
   }
 }
 
@@ -295,7 +309,7 @@ export default async function TroubleshootingPage() {
                 Database Actions
               </CardTitle>
               <CardDescription className="text-destructive/80">
-                Manage the state of your application's database. These are
+                Manage the state of your application&apos;s database. These are
                 powerful actions intended for development and testing.
               </CardDescription>
             </CardHeader>
@@ -310,7 +324,7 @@ export default async function TroubleshootingPage() {
                       made in the dashboard will be lost.
                     </p>
                   </div>
-                  <form action={reinitializeDatabase}>
+                  <form action={reinitializeDatabaseAction}>
                     <Button variant="destructive">
                       <AlertTriangle className="mr-2 h-4 w-4" />
                       Reset and Re-seed

@@ -1,187 +1,112 @@
-Bootstrap Next.js app with Prisma Postgres (Prisma 7)
+Thenairobi Tech Creative — portfolio site and CMS (Next.js 16 + Prisma 6 + Postgres)
 
-This is a full-stack Next.js application that serves as a portfolio and Content Management System (CMS). It uses Prisma ORM 7 for database interaction with a PostgreSQL database, following best practices for production-ready applications.
+A full-stack Next.js (App Router) application that serves as a portfolio and Content Management System (CMS). It uses Prisma ORM 6 with a PostgreSQL database, Auth.js (next-auth v5) for authentication, and Tailwind CSS v4 for styling.
 
 ## Tech Stack
 
-- **Framework:** [Next.js](https://nextjs.org/) (App Router)
-- **Database ORM:** [Prisma](https://www.prisma.io/)
+- **Framework:** [Next.js 16](https://nextjs.org/) (App Router) with React 19
+- **Database ORM:** [Prisma 6](https://www.prisma.io/) (`@prisma/client` 6.x, default `prisma-client-js` output)
 - **Database:** PostgreSQL
-- **Styling:** [Tailwind CSS](https://tailwindcss.com/)
-- **UI Components:** [ShadCN UI](https://ui.shadcn.com/)
-- **State Management:** [Zustand](https://github.com/pmndrs/zustand)
+- **Auth:** [Auth.js / next-auth v5](https://authjs.dev/) (beta) with Prisma adapter
+- **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) (`@tailwindcss/postcss`) + `tailwindcss-animate` + `@tailwindcss/typography`
+- **UI Components:** [ShadCN UI](https://ui.shadcn.com/) (Radix primitives)
+- **Media:** Cloudinary (upload route + `next-cloudinary`)
 - **Validation:** [Zod](https://zod.dev/)
-- **Server Logic:** Next.js Server Actions
+- **Package manager:** pnpm (pinned via `packageManager` in `package.json`)
 
 ## Project Structure
 
-The project follows a structure designed for clarity and scalability, with the Prisma client generated inside the `src/app` directory as specified by the architectural guidelines.
-
 ```
 .
-├── prisma/               # Prisma schema and migrations
-├── public/               # Static assets
-├── scripts/              # Test scripts (e.g., test-database.ts)
+├── prisma/
+│   ├── schema.prisma          # Data models (client output: default node_modules/.prisma/client)
+│   ├── migrations/            # SQL migrations
+│   └── seed.ts                # Seed script (pnpm run db:seed)
+├── public/                    # Static assets
 ├── src/
-│   ├── app/
-│   │   ├── generated/    # Generated Prisma Client
-│   │   │   └── prisma/
-│   │   ├── api/          # API routes
-│   │   └── ...           # Other Next.js app routes
-│   ├── components/
-│   │   ├── ui/           # ShadCN UI components
-│   │   └── (custom)      # Custom application components
-│   ├── lib/              # Core utilities, schemas, and db client (prisma.ts)
-│   └── store/            # Zustand stores
-├── .env                  # Environment variables (DATABASE_URL)
-├── package.json
-└── tailwind.config.ts
+│   ├── app/                   # App Router routes
+│   │   ├── api/               # Route handlers (assets, auth, settings, upload)
+│   │   ├── dashboard/         # Admin CMS
+│   │   ├── blog/ …            # Public pages (about, services, projects, pricing, …)
+│   │   └── globals.css        # Tailwind v4 entry (imports tailwindcss + @config)
+│   ├── components/            # UI and feature components (components/ui = ShadCN)
+│   ├── hooks/                 # Client hooks
+│   └── lib/                   # prisma.ts, auth.ts, schemas, actions, db seed helper
+├── next.config.ts             # Next.js config (allowedDevOrigins, image remotePatterns)
+├── tailwind.config.ts         # Theme extensions + plugins (loaded via @config in globals.css)
+├── vercel.json                # Vercel build config (pnpm)
+├── .env.example               # Required environment variables (names + placeholders)
+└── package.json
 ```
 
 ## Getting Started
 
-Follow these steps to get the project up and running. This workflow is based on the provided architectural blueprint.
-
-### 1. Install Dependencies
-
-Clone the repository and install the required npm packages.
+### 1. Install dependencies
 
 ```bash
-# Install production dependencies
-npm install @prisma/adapter-pg @prisma/client dotenv
-
-# Install development dependencies
-npm install prisma ts-node typescript @types/node --save-dev
+pnpm install
 ```
 
-### 2. Initialize Prisma and Create Database
+### 2. Configure environment variables
 
-Run the following command to initialize Prisma and create a cloud Prisma Postgres database.
-
-> **Note**: This command is **interactive**. You will be prompted to authenticate with Prisma and choose a region and project name. **You must run this command in your own terminal.**
+Copy `.env.example` to `.env` and fill in real values. Never commit `.env` (it is git-ignored).
 
 ```bash
-npx prisma init --db --output ../src/app/generated/prisma
+cp .env.example .env
 ```
 
-This will create a `.env` file with your `DATABASE_URL` and configure the output path for the Prisma client in your `prisma/schema.prisma` file.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `AUTH_SECRET` | next-auth v5 session secret |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
+| `CLOUDINARY_API_KEY` | Cloudinary API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret |
+| `ADMIN_PASSWORD` | Password for the seeded admin user |
+| `WHATSAPP_PHONE_NUMBER` | Public WhatsApp contact number |
+| `NEXT_PUBLIC_APP_URL` | Public site URL (sitemap, robots, status page) |
 
-### 3. Verify `.env` File
+### 3. Set up the database
 
-Ensure the generated `.env` file contains a `DATABASE_URL` with a `postgres://` scheme.
-
-```env
-DATABASE_URL="postgres://..."
-```
-
-### 4. Update Database Schema
-
-Add your data models to the `prisma/schema.prisma` file. For example:
-
-```prisma
-model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-```
-
-### 5. Create Global Prisma Client
-
-Create a file at `src/lib/prisma.ts` and add the following code to instantiate a global Prisma client singleton.
-
-```typescript
-import { PrismaClient } from '../app/generated/prisma/client';
-import { PrismaPg } from '@prisma/adapter-pg';
-
-const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL!,
-});
-
-const globalForPrisma = global as unknown as { prisma: PrismaClient };
-
-const prisma =
-  globalForPrisma.prisma ||
-  new PrismaClient({
-    adapter,
-  });
-
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
-
-export default prisma;
-```
-
-### 6. Update `package.json` Scripts
-
-Add the `db:test` and `db:studio` scripts to your `package.json`.
-
-```json
-"scripts": {
-  "dev": "next dev",
-  "build": "next build",
-  "start": "next start",
-  "lint": "next lint",
-  "db:seed": "ts-node prisma/seed.ts",
-  "db:test": "ts-node scripts/test-database.ts",
-  "db:studio": "prisma studio"
-}
-```
-
-### 7. Create Test Script
-
-Create a file at `scripts/test-database.ts` to verify the database connection.
-
-```typescript
-import 'dotenv/config';
-import prisma from '../src/lib/prisma';
-
-async function testDatabase() {
-  console.log('Testing database connection...');
-  try {
-    const user = await prisma.user.findFirst();
-    console.log('Successfully connected to database and fetched a user:', user);
-  } catch (error) {
-    console.error('Failed to connect to the database:', error);
-  }
-}
-
-testDatabase();
-```
-
-### 8. Push Schema and Generate Client
-
-Apply your schema to the database and generate the Prisma client.
+Apply the committed migrations and generate the Prisma client:
 
 ```bash
-# Push schema to the database
-npx prisma db push
-
-# Generate Prisma Client
-npx prisma generate
+pnpm exec prisma migrate deploy
 ```
 
-### 9. Test the Setup
+To create a new migration during development use `pnpm exec prisma migrate dev --name <name>`.
 
-Run the test script to ensure everything is configured correctly.
+### 4. Seed the database (optional)
 
 ```bash
-npm run db:test
+pnpm run db:seed
 ```
 
-### 10. Run the Development Server
-
-Start the Next.js development server.
+### 5. Run the development server
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
-The application will be available at [http://localhost:9002](http://localhost:9002).
+`pnpm dev` regenerates the Prisma client, then starts Next.js on port 9003 (`next dev --port 9003 --hostname 0.0.0.0`). The app is available at [http://localhost:9003](http://localhost:9003).
 
 ## Useful Commands
 
-- `npm run db:seed`: Populates the database with initial data.
-- `npm run db:studio`: Opens Prisma Studio, a visual editor for your database.
-- `npx prisma migrate dev`: Creates and applies a new database migration.
+| Command | Description |
+| --- | --- |
+| `pnpm dev` | Generate Prisma client and start dev server on port 9003 |
+| `pnpm run build` | Generate Prisma client and build for production |
+| `pnpm start` | Serve the production build |
+| `pnpm run lint` | Run ESLint (flat config, `eslint.config.mjs`) |
+| `pnpm run typecheck` | Type-check with `tsc --noEmit` |
+| `pnpm run format` | Format with Prettier |
+| `pnpm run db:seed` | Seed the database (`tsx prisma/seed.ts`) |
+| `pnpm run db:studio` | Open Prisma Studio |
+| `pnpm exec prisma migrate deploy` | Apply pending migrations |
+| `pnpm exec prisma generate` | Regenerate the Prisma client manually |
+
+## Notes
+
+- Tailwind CSS v4 is wired through `src/app/globals.css` (`@import "tailwindcss"` + `@config "../../tailwind.config.ts"`), so the theme extensions and plugins defined in `tailwind.config.ts` are loaded explicitly.
+- Prisma uses the default `prisma-client-js` generator output (no custom output directory); do not add a generated client directory to `src/`.
+- Deployment builds run on pnpm via `vercel.json` (`pnpm install --frozen-lockfile`, `pnpm run build`).

@@ -5,6 +5,7 @@ import { UserStatus, Role } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import bcrypt from 'bcryptjs';
+import { describeError } from '@/lib/security/log';
 
 // 1. Standardized Action Response Type
 type ActionResponse<T = any> = 
@@ -43,7 +44,7 @@ export async function getUsers(): Promise<ActionResponse<any[]>> {
     });
     return { success: true, data: users };
   } catch (error) {
-    console.error('[GET_USERS_ERROR]:', error);
+    console.error('[GET_USERS_ERROR]:', describeError(error));
     return { success: false, error: 'Failed to fetch users list.' };
   }
 }
@@ -82,7 +83,7 @@ export async function adminCreateUser(data: {
     revalidatePath('/dashboard/users');
     return { success: true, data: null, message: 'User created successfully.' };
   } catch (error) {
-    console.error('[ADMIN_CREATE_USER_ERROR]:', error);
+    console.error('[ADMIN_CREATE_USER_ERROR]:', describeError(error));
     return { success: false, error: 'Failed to create user.' };
   }
 }
@@ -100,7 +101,7 @@ export async function updateUserStatus(userId: string, status: UserStatus): Prom
     revalidatePath('/dashboard/users');
     return { success: true, data: null, message: 'Status updated successfully.' };
   } catch (error) {
-    console.error('[UPDATE_STATUS_ERROR]:', error);
+    console.error('[UPDATE_STATUS_ERROR]:', describeError(error));
     return { success: false, error: 'Could not update user status.' };
   }
 }
@@ -124,7 +125,7 @@ export async function updateUserRole(userId: string, role: Role): Promise<Action
     revalidatePath('/dashboard/users');
     return { success: true, data: null, message: 'Role updated successfully.' };
   } catch (error) {
-    console.error('[UPDATE_ROLE_ERROR]:', error);
+    console.error('[UPDATE_ROLE_ERROR]:', describeError(error));
     return { success: false, error: 'Failed to update user role.' };
   }
 }
@@ -141,7 +142,7 @@ export async function deleteUser(userId: string): Promise<ActionResponse> {
     revalidatePath('/dashboard/users');
     return { success: true, data: null, message: 'User deleted permanently.' };
   } catch (error) {
-    console.error('[DELETE_USER_ERROR]:', error);
+    console.error('[DELETE_USER_ERROR]:', describeError(error));
     return { success: false, error: 'User could not be deleted.' };
   }
 }

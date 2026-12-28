@@ -1,7 +1,7 @@
 import prisma from '@/lib/prisma';
 import placeholderImages from '@/lib/placeholder-images.json';
 import { Role } from '@/lib/roles';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 
 export async function seedDatabase() {
   console.log('Starting database seed...');
@@ -12,17 +12,26 @@ export async function seedDatabase() {
   await prisma.project.deleteMany({});
   await prisma.testimonial.deleteMany({});
   await prisma.settings.deleteMany({});
+  await prisma.asset.deleteMany({});
+  await prisma.feedback.deleteMany({});
   await prisma.user.deleteMany({});
   await prisma.account.deleteMany({});
   await prisma.session.deleteMany({});
   await prisma.verificationToken.deleteMany({});
 
-  const hashedPassword = await bcrypt.hash(process.env.ADMIN_PASSWORD!, 12);
+  const adminEmail = process.env.ADMIN_EMAIL;
+  const adminName = process.env.ADMIN_NAME;
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!adminEmail) throw new Error('ADMIN_EMAIL is not set in the environment.');
+  if (!adminName) throw new Error('ADMIN_NAME is not set in the environment.');
+  if (!adminPassword) throw new Error('ADMIN_PASSWORD is not set in the environment.');
+
+  const hashedPassword = await bcrypt.hash(adminPassword, 12);
 
   const adminUser = await prisma.user.create({
     data: {
-      email: 'seanwambua@gmail.com',
-      name: 'Sean Wambua',
+      email: adminEmail,
+      name: adminName,
       role: Role.ADMIN,
       status: 'APPROVED',
       hashedPassword: hashedPassword,
@@ -47,7 +56,7 @@ export async function seedDatabase() {
       content: 'This is the content of my first post.',
       imageUrl: placeholderImages.blog1Image.imageUrl,
       imageHint: placeholderImages.blog1Image.imageHint,
-      author: 'Sean Wambua',
+      author: adminName,
       authorAvatarUrl: placeholderImages.testimonial1Image.imageUrl,
       authorAvatarHint: placeholderImages.testimonial1Image.imageHint,
       userId: adminUser.id,
@@ -163,7 +172,7 @@ export async function seedDatabase() {
       { key: 'heroImage', value: 'https://res.cloudinary.com/dm1bn7vkd/image/upload/v1769188669/nairobi_techcreative/1769188621878_kgkj5u.png' },
       { key: 'logo', value: 'https://res.cloudinary.com/dm1bn7vkd/image/upload/v1769187527/nairobi_techcreative/ntc-logo_cv0t3n.png' },
       { key: 'founderImage', value: 'https://res.cloudinary.com/dm1bn7vkd/image/upload/v1769189197/nairobi_techcreative/IMG_20260123_202554_at0rca.jpg' },
-      { key: 'founderName', value: 'Sean Wambua' },
+      { key: 'founderName', value: adminName },
       {
         key: 'founderMessage',
         value:

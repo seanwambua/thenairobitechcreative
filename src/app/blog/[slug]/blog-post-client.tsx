@@ -7,9 +7,10 @@ import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Terminal, ArrowLeft } from 'lucide-react';
-import type { Post, User } from '@/app/generated/prisma';
-import { CommentWithUser } from '@/lib/definitions'; // Import the new type
-import { Comments } from '@/components/comments';
+import type { Post, User } from '@prisma/client';
+import { Comments, type CommentWithAuthor } from '@/components/comments';
+
+export type CurrentUser = Pick<User, 'id' | 'name' | 'email' | 'image'>;
 
 export function BlogPostClient({
   postData,
@@ -20,10 +21,10 @@ export function BlogPostClient({
   error,
 }: {
   postData: (Post) | null;
-  comments: CommentWithUser[];
+  comments: CommentWithAuthor[];
   likes: number;
   userHasLiked: boolean;
-  currentUser: User | null;
+  currentUser: CurrentUser | null;
   error: Error | null;
 }) {
   if (error) {
@@ -101,7 +102,11 @@ export function BlogPostClient({
       </div>
 
       <Separator className="my-12" />
-      <Comments comments={comments} postId={0} postAuthorId={''} />
+      <Comments
+        comments={comments}
+        postId={postData.id}
+        postAuthorId={postData.userId ?? ''}
+      />
 
     </article>
   );

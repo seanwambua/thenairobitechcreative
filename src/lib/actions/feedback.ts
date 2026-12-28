@@ -5,6 +5,9 @@ import { revalidatePath } from 'next/cache';
 import { auth } from '@/lib/auth';
 import db  from '@/lib/prisma';
 import { Role } from '@/lib/roles';
+import { RATE_LIMITS, rateLimitByClientIp } from '@/lib/security/rate-limit';
+import { describeError } from '@/lib/security/log';
+import { POLICY_VERSION } from '@/lib/privacy';
 
 const FeedbackSchema = z.object({
   content: z.string().min(1, 'Content is required'),
@@ -12,14 +15,43 @@ const FeedbackSchema = z.object({
   subject: z.string().min(1, 'Subject is required'),
   page: z.string().min(1, 'Page is required'),
   heardFrom: z.string().optional(),
+  consent: z.string().optional(),
 });
 
+// `heardFrom` is sent as a JSON-encoded string[]; reject malformed input as a
+// validation error instead of letting JSON.parse throw into the DB error catch.
+function parseHeardFrom(heardFrom?: string): string[] | null {
+  if (!heardFrom) {
+    return [];
+  }
+
+  try {
+    const parsed: unknown = JSON.parse(heardFrom);
+    return Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function createFeedback(formData: FormData) {
-  await new Promise(resolve => setTimeout(resolve, 1500));
   const session = await auth();
 
   if (!session?.user) {
     return { success: false, message: 'Authentication required.' };
+  }
+
+  // Public write: 10 feedback submissions/min per IP.
+  const limit = await rateLimitByClientIp(
+    'feedback:create',
+    RATE_LIMITS.publicWrite
+  );
+  if (!limit.allowed) {
+    return {
+      success: false,
+      message: 'Too many requests. Please try again shortly.',
+    };
   }
 
   const validatedFields = FeedbackSchema.safeParse({
@@ -28,14 +60,33 @@ export async function createFeedback(formData: FormData) {
     subject: formData.get('subject'),
     page: formData.get('page'),
     heardFrom: formData.get('heardFrom'),
+    consent: formData.get('consent'),
   });
 
   if (!validatedFields.success) {
-    console.error('Validation errors:', validatedFields.error.flatten().fieldErrors);
+    // Log field names only; never echo submitted feedback content.
+    console.error(
+      '[FEEDBACK_VALIDATION_ERROR]:',
+      Object.keys(validatedFields.error.flatten().fieldErrors)
+    );
     return { success: false, message: 'Invalid feedback data.' };
   }
 
+  // DPA 2019 s.30/s.32: consent to the privacy notice is captured before the
+  // row is written; the version in force is recorded as evidence.
+  if (validatedFields.data.consent !== 'true') {
+    return {
+      success: false,
+      message: 'Please agree to the Privacy Policy before posting feedback.',
+    };
+  }
+
   const { content, rating, subject, page, heardFrom } = validatedFields.data;
+
+  const heardFromValues = parseHeardFrom(heardFrom);
+  if (!heardFromValues) {
+    return { success: false, message: 'Invalid feedback data.' };
+  }
 
   try {
     await db.feedback.create({
@@ -44,20 +95,21 @@ export async function createFeedback(formData: FormData) {
         rating,
         subject,
         page,
-        heardFrom: heardFrom ? JSON.parse(heardFrom) : [],
+        heardFrom: heardFromValues,
         userId: session.user.id as string,
+        consentVersion: POLICY_VERSION,
+        consentAt: new Date(),
       },
     });
     revalidatePath('/'); // Revalidate all pages
     return { success: true, message: 'Feedback submitted successfully.' };
   } catch (error) {
-    console.error('Error creating feedback:', error);
+    console.error('[FEEDBACK_CREATE_ERROR]:', describeError(error));
     return { success: false, message: 'Failed to submit feedback.' };
   }
 }
 
 export async function updateFeedback(id: number, formData: FormData) {
-  await new Promise(resolve => setTimeout(resolve, 600));
   const session = await auth();
   if (!session?.user) {
     return { success: false, message: 'Authentication required.' };
@@ -76,6 +128,11 @@ export async function updateFeedback(id: number, formData: FormData) {
   }
 
   const { content, rating, subject, page, heardFrom } = validatedFields.data;
+
+  const heardFromValues = parseHeardFrom(heardFrom);
+  if (!heardFromValues) {
+    return { success: false, message: 'Invalid feedback data.' };
+  }
 
   try {
     const existingFeedback = await db.feedback.findUnique({ where: { id } });
@@ -94,19 +151,18 @@ export async function updateFeedback(id: number, formData: FormData) {
         rating,
         subject,
         page,
-        heardFrom: heardFrom ? JSON.parse(heardFrom) : [],
+        heardFrom: heardFromValues,
       },
     });
     revalidatePath('/');
     return { success: true, message: 'Feedback updated successfully.' };
   } catch (error) {
-    console.error('Error updating feedback:', error);
+    console.error('[FEEDBACK_UPDATE_ERROR]:', describeError(error));
     return { success: false, message: 'Failed to update feedback.' };
   }
 }
 
 export async function deleteFeedback(id: number) {
-  await new Promise(resolve => setTimeout(resolve, 600));
   const session = await auth();
   if (!session?.user) {
     return { success: false, message: 'Authentication required.' };
@@ -126,7 +182,7 @@ export async function deleteFeedback(id: number) {
     revalidatePath('/');
     return { success: true, message: 'Feedback deleted successfully.' };
   } catch (error) {
-    console.error('Error deleting feedback:', error);
+    console.error('[FEEDBACK_DELETE_ERROR]:', describeError(error));
     return { success: false, message: 'Failed to delete feedback.' };
   }
 }

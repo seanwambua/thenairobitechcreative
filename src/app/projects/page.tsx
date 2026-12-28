@@ -1,5 +1,39 @@
 import { getProjects } from '@/lib/actions/projects';
 import { BentoPortfolio } from '@/components/bento-portfolio';
+import placeholderImages from '@/lib/placeholder-images.json';
+import type { Metadata } from 'next';
+
+const siteName = 'The Nairobi Tech Creative';
+
+const pageTitle = 'Projects';
+
+const pageDescription =
+  "A comprehensive showcase of digital solutions we've crafted to empower businesses and transform communities.";
+
+export const metadata: Metadata = {
+  title: pageTitle,
+  description: pageDescription,
+  alternates: { canonical: '/projects' },
+  openGraph: {
+    type: 'website',
+    url: '/projects',
+    siteName,
+    title: `${pageTitle} | ${siteName}`,
+    description: pageDescription,
+    images: [
+      {
+        url: placeholderImages.logo.imageUrl,
+        alt: `${siteName} logo`,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${pageTitle} | ${siteName}`,
+    description: pageDescription,
+    images: [placeholderImages.logo.imageUrl],
+  },
+};
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +48,7 @@ export default async function ProjectsPage() {
             Our Innovation Portfolio
           </h1>
           <p className="mt-6 text-lg text-muted-foreground md:text-xl">
-            A comprehensive showcase of digital solutions we've crafted to empower businesses and transform communities.
+            A comprehensive showcase of digital solutions we&apos;ve crafted to empower businesses and transform communities.
           </p>
         </div>
         

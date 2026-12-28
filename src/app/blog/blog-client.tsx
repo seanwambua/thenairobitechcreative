@@ -29,7 +29,7 @@ export function BlogClient({ posts, error }: BlogClientProps) {
   if (!posts || posts.length === 0) {
     return (
       <div className="container flex-1 py-20 text-center">
-        <h2 className="text-2xl font-semibold">No Posts Found</h2>
+        <h1 className="text-2xl font-semibold">No Posts Found</h1>
         <p className="mt-2 text-muted-foreground">
           There are no blog posts to display at the moment. Please check back
           later.

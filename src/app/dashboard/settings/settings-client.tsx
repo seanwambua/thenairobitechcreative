@@ -18,6 +18,8 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { User } from 'next-auth';
 import { updateUser } from '@/lib/actions/users';
+import { Separator } from '@/components/ui/separator';
+import { PrivacyDataPanel } from '@/components/privacy/privacy-data-panel';
 
 const formSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -43,11 +45,19 @@ export function SettingsClient({ user }: SettingsClientProps) {
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setIsLoading(true);
     try {
-      await updateUser(values);
-      toast({
-        title: 'Profile Updated',
-        description: 'Your profile has been successfully updated.',
-      });
+      const result = await updateUser(values);
+      if (result.success) {
+        toast({
+          title: 'Profile Updated',
+          description: 'Your profile has been successfully updated.',
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Update Failed',
+          description: result.error || 'An unexpected error occurred.',
+        });
+      }
     } catch (error: any) {
       toast({
         variant: 'destructive',
@@ -107,6 +117,8 @@ export function SettingsClient({ user }: SettingsClientProps) {
           </form>
         </Form>
       </div>
+      <Separator />
+      <PrivacyDataPanel userEmail={user.email} />
     </div>
   );
 }

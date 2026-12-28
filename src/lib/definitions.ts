@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { PostSchema, ProjectSchema, TestimonialSchema, iconNames } from './schemas';
-import type { Comment, User, Feedback } from '@/app/generated/prisma';
+import type { Comment, User, Feedback } from '@prisma/client';
 
 export type NavLink = {
   href: string;
@@ -54,9 +54,10 @@ export type Testimonial = z.infer<typeof TestimonialSchema>;
 export type Post = z.infer<typeof PostSchema>;
 export type IconName = (typeof iconNames)[number];
 
-// Add the new CommentWithUser type
+// Add the new CommentWithUser type.
+// Only non-sensitive user fields are ever selected/serialized.
 export type CommentWithUser = Comment & { 
-  user: User;
+  user: Pick<User, 'id' | 'name' | 'image'>;
   isPinned?: boolean;
 };
 

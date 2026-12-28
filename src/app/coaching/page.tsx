@@ -1,4 +1,38 @@
 import { CheckCircle } from 'lucide-react';
+import placeholderImages from '@/lib/placeholder-images.json';
+import type { Metadata } from 'next';
+
+const siteName = 'The Nairobi Tech Creative';
+
+const pageTitle = 'Startup Coaching';
+
+const pageDescription =
+  'From idea to launch-ready. We provide the strategic guidance and hands-on support you need to build a successful business from the ground up.';
+
+export const metadata: Metadata = {
+  title: pageTitle,
+  description: pageDescription,
+  alternates: { canonical: '/coaching' },
+  openGraph: {
+    type: 'website',
+    url: '/coaching',
+    siteName,
+    title: `${pageTitle} | ${siteName}`,
+    description: pageDescription,
+    images: [
+      {
+        url: placeholderImages.logo.imageUrl,
+        alt: `${siteName} logo`,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${pageTitle} | ${siteName}`,
+    description: pageDescription,
+    images: [placeholderImages.logo.imageUrl],
+  },
+};
 
 export default function StartupCoachingPage() {
   return (
@@ -16,7 +50,7 @@ export default function StartupCoachingPage() {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-16 md:px-6 md:py-24">
+      <div className="container mx-auto px-4 py-16 md:px-6 md:py-24">
         <section className="mx-auto max-w-4xl">
           <h2 className="font-headline text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
             What We Cover
@@ -62,7 +96,7 @@ export default function StartupCoachingPage() {
             ))}
           </div>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

@@ -1,10 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
 import prisma from '@/lib/prisma';
+import { auth } from '@/lib/auth';
+import { Role } from '@/lib/roles';
+import { rejectCrossOriginRequest } from '@/lib/security/origin';
 
 // Define the context type to match Next.js expectations
 type RouteContext = {
   params: Promise<{ id: string }>;
 };
+
+const AssetUpdateSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  url: z.string().url('URL must be a valid URL'),
+  alt: z.string().optional().nullable(),
+});
 
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
@@ -32,21 +42,35 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 export async function PUT(request: NextRequest, context: RouteContext) {
+  // Cookie-authenticated write: reject cross-origin requests (CSRF).
+  const crossOrigin = rejectCrossOriginRequest(request);
+  if (crossOrigin) return crossOrigin;
+
+  const session = await auth();
+  if (session?.user?.role !== Role.ADMIN) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const { id: rawId } = await context.params;
     const id = parseInt(rawId, 10);
     
     if (isNaN(id)) return NextResponse.json({ error: 'Invalid ID' }, { status: 400 });
 
-    const { name, alt, url } = await request.json();
-    
-    if (!name || !url) {
-      return NextResponse.json({ error: 'Name and URL are required' }, { status: 400 });
+    const parsed = AssetUpdateSchema.safeParse(await request.json());
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Name and URL are required', fields: parsed.error.flatten().fieldErrors },
+        { status: 400 }
+      );
     }
+
+    const { name, alt, url } = parsed.data;
 
     const updatedAsset = await prisma.asset.update({
       where: { id },
-      data: { name, alt, url },
+      data: { name, alt: alt ?? null, url },
     });
 
     return NextResponse.json(updatedAsset);
@@ -59,6 +83,15 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(request: NextRequest, context: RouteContext) {
+  // Cookie-authenticated write: reject cross-origin requests (CSRF).
+  const crossOrigin = rejectCrossOriginRequest(request);
+  if (crossOrigin) return crossOrigin;
+
+  const session = await auth();
+  if (session?.user?.role !== Role.ADMIN) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
   try {
     const { id: rawId } = await context.params;
     const id = parseInt(rawId, 10);

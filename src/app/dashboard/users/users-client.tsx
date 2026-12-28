@@ -29,37 +29,16 @@ import { Input } from '@/components/ui/input';
 import { format } from 'date-fns';
 import { UserEditorDialog } from '@/components/user-editor-dialog';
 
-export function UsersClient({ initialUsers }: { initialUsers: User[] | null }) {
-  const router = useRouter();
-  const { toast } = useToast();
-  const [search, setSearch] = useState('');
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+type UserActionRunner = (action: () => Promise<any>, successMsg: string) => void;
 
-  const filteredUsers = useMemo(() => {
-    const list = Array.isArray(initialUsers) ? initialUsers : [];
-    return list.filter(user => 
-      user.name?.toLowerCase().includes(search.toLowerCase()) ||
-      user.email?.toLowerCase().includes(search.toLowerCase())
-    );
-  }, [initialUsers, search]);
-
-  const pendingUsers = useMemo(() => filteredUsers.filter(u => u.status === 'PENDING'), [filteredUsers]);
-
-  const handleAction = async (action: () => Promise<any>, successMsg: string) => {
-    try {
-      const res = await action();
-      if (res.success) {
-        toast({ title: 'Success', description: successMsg });
-        router.refresh();
-      } else {
-        toast({ variant: 'destructive', title: 'Error', description: res.error });
-      }
-    } catch (e) {
-      toast({ variant: 'destructive', title: 'Error', description: 'Action failed.' });
-    }
-  };
-
-  const UserTable = ({ users }: { users: User[] }) => (
+function UserTable({
+  users,
+  onAction,
+}: {
+  users: User[];
+  onAction: UserActionRunner;
+}) {
+  return (
     <div className="rounded-md border">
       <Table>
         <TableHeader>
@@ -109,22 +88,22 @@ export function UsersClient({ initialUsers }: { initialUsers: User[] | null }) {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                       <DropdownMenuLabel>Manage Status</DropdownMenuLabel>
-                      <DropdownMenuItem onClick={() => handleAction(() => updateUserStatus(user.id, UserStatus.APPROVED), 'User approved.')}>
+                      <DropdownMenuItem onClick={() => onAction(() => updateUserStatus(user.id, UserStatus.APPROVED), 'User approved.')}>
                         <CheckCircle2 className="mr-2 h-4 w-4 text-green-500" /> Approve
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleAction(() => updateUserStatus(user.id, UserStatus.REJECTED), 'User rejected.')}>
+                      <DropdownMenuItem onClick={() => onAction(() => updateUserStatus(user.id, UserStatus.REJECTED), 'User rejected.')}>
                         <XCircle className="mr-2 h-4 w-4 text-red-500" /> Reject
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuLabel>Change Role</DropdownMenuLabel>
-                      <DropdownMenuItem onClick={() => handleAction(() => updateUserRole(user.id, user.role === Role.ADMIN ? Role.USER : Role.ADMIN), 'Role updated.')}>
+                      <DropdownMenuItem onClick={() => onAction(() => updateUserRole(user.id, user.role === Role.ADMIN ? Role.USER : Role.ADMIN), 'Role updated.')}>
                         {user.role === Role.ADMIN ? <UserIcon className="mr-2 h-4 w-4" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
                         Set as {user.role === Role.ADMIN ? 'User' : 'Admin'}
                       </DropdownMenuItem>
                       <DropdownMenuSeparator />
                       <DropdownMenuItem 
                         className="text-destructive"
-                        onClick={() => handleAction(() => deleteUser(user.id), 'User deleted.')}
+                        onClick={() => onAction(() => deleteUser(user.id), 'User deleted.')}
                       >
                         <Trash2 className="mr-2 h-4 w-4" /> Delete Account
                       </DropdownMenuItem>
@@ -138,6 +117,37 @@ export function UsersClient({ initialUsers }: { initialUsers: User[] | null }) {
       </Table>
     </div>
   );
+}
+
+export function UsersClient({ initialUsers }: { initialUsers: User[] | null }) {
+  const router = useRouter();
+  const { toast } = useToast();
+  const [search, setSearch] = useState('');
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+
+  const filteredUsers = useMemo(() => {
+    const list = Array.isArray(initialUsers) ? initialUsers : [];
+    return list.filter(user => 
+      user.name?.toLowerCase().includes(search.toLowerCase()) ||
+      user.email?.toLowerCase().includes(search.toLowerCase())
+    );
+  }, [initialUsers, search]);
+
+  const pendingUsers = useMemo(() => filteredUsers.filter(u => u.status === 'PENDING'), [filteredUsers]);
+
+  const handleAction = async (action: () => Promise<any>, successMsg: string) => {
+    try {
+      const res = await action();
+      if (res.success) {
+        toast({ title: 'Success', description: successMsg });
+        router.refresh();
+      } else {
+        toast({ variant: 'destructive', title: 'Error', description: res.error });
+      }
+    } catch (e) {
+      toast({ variant: 'destructive', title: 'Error', description: 'Action failed.' });
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -172,10 +182,10 @@ export function UsersClient({ initialUsers }: { initialUsers: User[] | null }) {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="all" className="mt-4">
-          <UserTable users={filteredUsers} />
+          <UserTable users={filteredUsers} onAction={handleAction} />
         </TabsContent>
         <TabsContent value="pending" className="mt-4">
-          <UserTable users={pendingUsers} />
+          <UserTable users={pendingUsers} onAction={handleAction} />
         </TabsContent>
       </Tabs>
 

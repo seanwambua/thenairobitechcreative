@@ -10,21 +10,9 @@ export default async function MediaPage() {
     redirect('/unauthorized');
   }
 
-  let assets = await prisma.asset.findMany({
+  const assets = await prisma.asset.findMany({
     orderBy: { createdAt: 'desc' }
   });
-
-  if (assets.length === 0) {
-    const settings = await prisma.settings.findMany();
-    assets = settings.map(setting => ({
-      id: setting.id,
-      name: setting.key,
-      url: setting.value ?? '',
-      alt: `Image for ${setting.key}`,
-      createdAt: setting.createdAt,
-      updatedAt: setting.updatedAt,
-    }));
-  }
 
   return <MediaClient assets={assets} />;
 }

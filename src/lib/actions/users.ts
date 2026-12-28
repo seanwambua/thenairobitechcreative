@@ -6,6 +6,8 @@ import bcrypt from 'bcryptjs';
 import { auth } from '@/lib/auth';
 import { Role } from '@/lib/roles';
 import { revalidatePath } from 'next/cache';
+import { RATE_LIMITS, rateLimitByClientIp } from '@/lib/security/rate-limit';
+import { describeError } from '@/lib/security/log';
 
 // Unified Response Type for predictable UI handling
 type ActionResponse<T> = 
@@ -20,6 +22,17 @@ const CreateUserSchema = z.object({
 
 export async function createUser(data: z.infer<typeof CreateUserSchema>): Promise<ActionResponse<any>> {
   try {
+    // Public (unauthenticated) signup: 5 accounts / 10 min per IP to curb
+    // automated account spam. New users are created as PENDING and cannot
+    // sign in until an admin approves them.
+    const limit = await rateLimitByClientIp('user:signup', RATE_LIMITS.signup);
+    if (!limit.allowed) {
+      return {
+        success: false,
+        error: 'Too many requests. Please try again later.',
+      };
+    }
+
     // 1. Safe Parsing (Don't let .parse() throw an unhandled exception)
     const validation = CreateUserSchema.safeParse(data);
     if (!validation.success) {
@@ -51,7 +64,7 @@ export async function createUser(data: z.infer<typeof CreateUserSchema>): Promis
 
     return { success: true, data: { id: user.id, email: user.email }, message: 'Account created!' };
   } catch (error) {
-    console.error('[CREATE_USER_ERROR]:', error);
+    console.error('[CREATE_USER_ERROR]:', describeError(error));
     return { success: false, error: 'An unexpected error occurred during registration.' };
   }
 }
@@ -76,9 +89,11 @@ export async function updateUser(data: z.infer<typeof UpdateUserSchema>): Promis
     const { email, name } = validation.data;
 
     // 3. Prevent collisions and verify identity in one flow
+    // Only return non-sensitive fields (never hashedPassword / role / status).
     const user = await prisma.user.update({
       where: { id: session.user.id },
       data: { name, email },
+      select: { id: true, name: true, email: true },
     });
 
     // 4. Trigger cache clearing for the profile page
@@ -90,7 +105,7 @@ export async function updateUser(data: z.infer<typeof UpdateUserSchema>): Promis
     if (error.code === 'P2002') {
       return { success: false, error: 'This email is already taken.' };
     }
-    console.error('[UPDATE_USER_ERROR]:', error);
+    console.error('[UPDATE_USER_ERROR]:', describeError(error));
     return { success: false, error: 'Failed to update profile.' };
   }
 }

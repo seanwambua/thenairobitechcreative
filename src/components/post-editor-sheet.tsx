@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -48,47 +48,42 @@ export function PostEditorSheet({
   post,
   onSave,
 }: PostEditorSheetProps) {
+  return (
+    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+      <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
+        {/* SheetContent unmounts when closed, so the form initialises fresh on every open */}
+        <PostEditorForm post={post} onSave={onSave} />
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function PostEditorForm({
+  post,
+  onSave,
+}: {
+  post: Post | null;
+  onSave: () => void;
+}) {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
   const [coverImagePreview, setCoverImagePreview] = useState<string | null>(
-    null
+    post ? post.imageUrl : placeholderImages.blog1Image.imageUrl
   );
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(
+    post ? post.authorAvatarUrl : placeholderImages.testimonial1Image.imageUrl
+  );
   const [isImageUploading, setIsImageUploading] = useState(false);
 
   const form = useForm<PostFormValues>({
     resolver: zodResolver(PostInputSchema),
     defaultValues: {
-      title: '',
-      description: '',
-      content: '',
-      author: 'Admin User',
+      title: post?.title ?? '',
+      description: post?.description ?? '',
+      content: post?.content ?? '',
+      author: post?.author ?? 'Admin User',
     },
   });
-
-  useEffect(() => {
-    if (isOpen) {
-      if (post) {
-        form.reset({
-          title: post.title,
-          description: post.description,
-          content: post.content,
-          author: post.author,
-        });
-        setCoverImagePreview(post.imageUrl);
-        setAvatarPreview(post.authorAvatarUrl);
-      } else {
-        form.reset({
-          title: '',
-          description: '',
-          content: '',
-          author: 'Admin User',
-        });
-        setCoverImagePreview(placeholderImages.blog1Image.imageUrl);
-        setAvatarPreview(placeholderImages.testimonial1Image.imageUrl);
-      }
-    }
-  }, [post, form, isOpen]);
 
   const handleUploadSuccess = (result: any, type: 'cover' | 'avatar') => {
     const secure_url = result.info.secure_url;
@@ -137,8 +132,7 @@ export function PostEditorSheet({
   }
 
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-2xl">
+    <>
         <SheetHeader>
           <SheetTitle>{post ? 'Edit Post' : 'Create New Post'}</SheetTitle>
           <SheetDescription>
@@ -246,7 +240,6 @@ export function PostEditorSheet({
             </form>
           </Form>
         </div>
-      </SheetContent>
-    </Sheet>
+    </>
   );
 }

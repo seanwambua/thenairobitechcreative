@@ -37,8 +37,13 @@ export function LoginClient() {
   const searchParams = useSearchParams();
   const { toast } = useToast();
 
-  // Safely get callback URL or default to dashboard to prevent open redirects
-  const callbackUrl = searchParams.get('callbackUrl') || '/dashboard';
+  // Safely get callback URL or default to dashboard to prevent open redirects.
+  // Only same-origin relative paths are allowed (no protocol-relative or absolute URLs).
+  const rawCallbackUrl = searchParams.get('callbackUrl') ?? '';
+  const callbackUrl =
+    rawCallbackUrl.startsWith('/') && !rawCallbackUrl.startsWith('//')
+      ? rawCallbackUrl
+      : '/dashboard';
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),

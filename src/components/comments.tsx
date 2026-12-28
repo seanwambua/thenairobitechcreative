@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -16,29 +17,44 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { Role } from '@/lib/roles';
-import { CommentWithUser } from '@/lib/definitions'; // Import the new type
+import type { CommentWithUser } from '@/lib/definitions';
+import { PrivacyConsent } from '@/components/privacy/privacy-consent';
+
+/** Comment author fields that are safe to send to the browser (no hashedPassword). */
+export type CommentAuthor = { id: string; name: string | null; image: string | null };
+
+export type CommentWithAuthor = Omit<CommentWithUser, 'user'> & {
+  user: CommentAuthor;
+};
 
 interface CommentsProps {
   postId: number;
-  comments: CommentWithUser[];
+  comments: CommentWithAuthor[];
   postAuthorId: string;
 }
 
 export function Comments({ postId, comments, postAuthorId }: CommentsProps) {
   const { data: session } = useSession();
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [content, setContent] = useState('');
+  const [commentConsent, setCommentConsent] = useState(false);
   const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
   const [editingContent, setEditingContent] = useState('');
 
   const handleCreateComment = async () => {
-    if (content.trim()) {
+    if (content.trim() && commentConsent) {
       startTransition(async () => {
         const formData = new FormData();
         formData.append('content', content);
         formData.append('postId', String(postId));
-        await createComment(formData);
-        setContent('');
+        formData.append('consent', 'true');
+        const result = await createComment(formData);
+        if (result.success) {
+          setContent('');
+          setCommentConsent(false);
+          router.refresh();
+        }
       });
     }
   };
@@ -46,22 +62,31 @@ export function Comments({ postId, comments, postAuthorId }: CommentsProps) {
   const handleUpdateComment = async (commentId: number) => {
     if (editingContent.trim()) {
       startTransition(async () => {
-        await updateComment(commentId, editingContent);
-        setEditingCommentId(null);
-        setEditingContent('');
+        const result = await updateComment(commentId, editingContent);
+        if (result.success) {
+          setEditingCommentId(null);
+          setEditingContent('');
+          router.refresh();
+        }
       });
     }
   };
 
   const handleDeleteComment = async (commentId: number) => {
     startTransition(async () => {
-      await deleteComment(commentId);
+      const result = await deleteComment(commentId);
+      if (result.success) {
+        router.refresh();
+      }
     });
   };
 
   const handlePinComment = async (commentId: number) => {
     startTransition(async () => {
-      await togglePinComment(commentId);
+      const result = await togglePinComment(commentId);
+      if (result.success) {
+        router.refresh();
+      }
     });
   };
 
@@ -79,10 +104,16 @@ export function Comments({ postId, comments, postAuthorId }: CommentsProps) {
               placeholder="Add a comment..."
               disabled={isPending}
             />
+            <PrivacyConsent
+              id="comment-privacy-consent"
+              checked={commentConsent}
+              onCheckedChange={setCommentConsent}
+              disabled={isPending}
+            />
             <div className="flex justify-end">
               <Button 
                 onClick={handleCreateComment} 
-                disabled={isPending || !content.trim()}
+                disabled={isPending || !content.trim() || !commentConsent}
               >
                 {isPending ? "Posting..." : "Post Comment"}
               </Button>

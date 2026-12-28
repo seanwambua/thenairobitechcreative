@@ -12,7 +12,6 @@ import { WhatsAppFAB } from '@/components/whatsapp-fab';
 import { logo } from '@/lib/placeholder-images.json';
 
 import { Analytics } from "@vercel/analytics/next"
-import { FeedbackFab } from '@/components/feedback-fab';
 
 
 const poppins = Poppins({
@@ -21,16 +20,75 @@ const poppins = Poppins({
   variable: '--font-poppins',
 });
 
-export async function generateMetadata(): Promise<Metadata> {
+const siteUrl =
+  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, '') ||
+  'https://nairobitechcreative.com';
 
-  return {
-    title: 'The Nairobi Tech Creative',
-    description: 'African Solutions, Global Problems.',
-    icons: {
-      icon: logo.imageUrl,
+const siteName = 'The Nairobi Tech Creative';
+
+const siteDescription =
+  'African solutions, global markets. The Nairobi Tech Creative is a Nairobi software studio delivering tech consulting, product development, DevOps and business systems that empower businesses and communities across the continent and beyond.';
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  applicationName: siteName,
+  title: {
+    default: `${siteName} | African Solutions, Global Markets`,
+    template: `%s | ${siteName}`,
+  },
+  description: siteDescription,
+  keywords: [
+    'The Nairobi Tech Creative',
+    'software development Nairobi',
+    'tech consulting Kenya',
+    'startup coaching Nairobi',
+    'product development',
+    'DevOps and infrastructure',
+    'business process development',
+  ],
+  authors: [{ name: siteName, url: siteUrl }],
+  creator: siteName,
+  publisher: siteName,
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
     },
-  };
-}
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: siteUrl,
+    siteName,
+    title: `${siteName} | African Solutions, Global Markets`,
+    description: siteDescription,
+    images: [
+      {
+        url: logo.imageUrl,
+        alt: `${siteName} logo`,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${siteName} | African Solutions, Global Markets`,
+    description: siteDescription,
+    images: [logo.imageUrl],
+  },
+  icons: {
+    icon: [
+      { url: logo.imageUrl, type: 'image/png' },
+      { url: '/favicon.ico', sizes: 'any' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: logo.imageUrl,
+  },
+};
 
 export default async function RootLayout({
   children,
@@ -57,7 +115,6 @@ export default async function RootLayout({
             <main className="flex-1">{children}</main>
             <Footer />
           </div>
-          <FeedbackFab />
           <WhatsAppFAB phoneNumber={phoneNumber} />
           <Toaster position="top-right" />
           </Providers>
