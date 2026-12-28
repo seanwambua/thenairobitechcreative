@@ -10,6 +10,15 @@ updates:
         update-types:
           - minor
           - patch
+    ignore:
+      # Major upgrades that break the build/typecheck must be done deliberately,
+      # not by Dependabot (typescript 7 and tiptap 3 both fail CI).
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+      - dependency-name: '@tiptap/*'
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: /
