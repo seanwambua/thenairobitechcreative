@@ -58,6 +58,9 @@ async function postResendEmail({
   if (!response.ok) {
     throw new Error(`Resend rejected the email (status ${response.status})`);
   }
+
+  const accepted = (await response.json().catch(() => null)) as { id?: string } | null;
+  console.info(`[email] resend accepted id=${accepted?.id ?? 'unknown'}`);
 }
 
 /**
