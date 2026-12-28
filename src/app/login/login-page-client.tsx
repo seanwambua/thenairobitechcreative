@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
-import dynamic from 'next/dynamic';
-
-const LoginClient = dynamic(() => import('@/app/login/login-client').then(mod => mod.LoginClient), { ssr: false });
+import React, { Suspense } from 'react';
+import { LoginClient } from '@/app/login/login-client';
 
 export default function LoginPageClient() {
-  return <LoginClient />;
+  return (
+    <Suspense fallback={null}>
+      <LoginClient />
+    </Suspense>
+  );
 }

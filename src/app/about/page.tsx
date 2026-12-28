@@ -12,7 +12,7 @@ const siteName = 'The Nairobi Tech Creative';
 const pageTitle = 'About Us';
 
 const pageDescription =
-  'Our mission, our vision and the values behind The Nairobi Tech Creative — empowering businesses with transformative digital solutions that are effective and aligned with their vision for success.';
+  'Our mission, vision and values — digital products and systems built for founders and SMEs, aligned with each client’s goals.';
 
 export const metadata: Metadata = {
   title: pageTitle,

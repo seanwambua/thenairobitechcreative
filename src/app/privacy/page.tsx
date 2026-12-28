@@ -251,10 +251,11 @@ export default async function PrivacyPage() {
               <td>International (operated by Zoho, outside Kenya)</td>
             </tr>
             <tr>
-              <td>Resend (password-reset emails)</td>
+              <td>Resend (sign-in emails)</td>
               <td>
-                Sends password-reset emails only when email delivery is
-                configured; receives your email address and the reset link
+                Sends one-time sign-in (magic link) emails only when email
+                delivery is configured; receives your email address and the
+                sign-in link
               </td>
               <td>International (outside Kenya)</td>
             </tr>

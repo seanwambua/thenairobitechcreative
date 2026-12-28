@@ -18,6 +18,7 @@ export default function robots(): MetadataRoute.Robots {
         '/api',          // Prevent indexing of internal API routes
         '/login',        // Authentication pages don't need indexing
         '/signup',
+        '/auth/magic',   // One-time sign-in links must never be crawled
         '/unauthorized', // Prevent indexing of error pages
       ],
     },

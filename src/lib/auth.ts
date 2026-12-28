@@ -1,20 +1,12 @@
-import NextAuth, { AuthError, type DefaultSession } from 'next-auth';
+import NextAuth, { type DefaultSession } from 'next-auth';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import prisma from '@/lib/prisma';
 import Credentials from 'next-auth/providers/credentials';
-import bcrypt from 'bcryptjs';
 import { Role } from '@/lib/roles';
 import { authConfig } from '@/lib/auth.config';
 import { type Adapter } from 'next-auth/adapters';
 import { describeError } from '@/lib/security/log';
-
-/**
- * Custom Error Class for granular UI feedback
- * while maintaining security (preventing account enumeration).
- */
-class InvalidLoginError extends AuthError {
-  static type = "Invalid credentials";
-}
+import { hashMagicToken, magicIdentifier, isMagicTokenLive, expiredMagicTokenWhere } from '@/lib/magic-link';
 
 declare module 'next-auth' {
   interface Session {
@@ -40,46 +32,60 @@ declare module 'next-auth/jwt' {
 }
 
 /**
- * NextAuth instance: Credentials sign-in via the Prisma adapter with JWT
- * sessions (1h maxAge) and a jwt callback that re-reads role/status from the
- * database on each use. Exports the route handlers and the auth helpers.
+ * NextAuth instance: passwordless sign-in via a one-time magic-link token
+ * (stored hashed in `VerificationToken`) presented to a custom Credentials
+ * provider with id `magic-link`, using the Prisma adapter with JWT sessions
+ * (1h maxAge) and a jwt callback that re-reads role/status from the database
+ * on each use. Exports the route handlers and the auth helpers.
  */
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma) as Adapter,
   providers: [
     Credentials({
-      name: 'Credentials',
+      id: 'magic-link',
+      name: 'Magic Link',
       credentials: {
         email: { label: 'Email', type: 'email' },
-        password: { label: 'Password', type: 'password' },
+        token: { label: 'Token', type: 'text' },
       },
       async authorize(credentials) {
         try {
-          if (!credentials?.email || !credentials.password) return null;
+          const rawEmail = typeof credentials?.email === 'string' ? credentials.email : '';
+          const rawToken = typeof credentials?.token === 'string' ? credentials.token : '';
+          if (!rawEmail || !rawToken) return null;
 
-          const user = await prisma.user.findUnique({
-            where: { email: credentials.email as string },
+          const email = rawEmail.trim().toLowerCase();
+          const identifier = magicIdentifier(email);
+          const tokenHash = hashMagicToken(rawToken);
+
+          const record = await prisma.verificationToken.findUnique({
+            where: { identifier_token: { identifier, token: tokenHash } },
           });
 
-          // Standard check: user must exist and have a password
-          if (!user || !user.hashedPassword) {
-             return null;
-          }
+          if (!record) return null;
 
-          // Security check: Verify password
-          const isPasswordCorrect = await bcrypt.compare(
-            credentials.password as string,
-            user.hashedPassword
-          );
-
-          if (!isPasswordCorrect) {
+          // Expired: prune stale rows for this address and refuse the sign-in.
+          if (!isMagicTokenLive(record.expires)) {
+            await prisma.verificationToken.deleteMany({
+              where: expiredMagicTokenWhere(identifier),
+            });
             return null;
           }
 
-          // Approval check: Only APPROVED users can sign in
+          // Single-use: consume only the presented token. Other links emailed
+          // to the same address stay valid until they expire or are used, so a
+          // user clicking an older email is not locked out.
+          await prisma.verificationToken.deleteMany({
+            where: { identifier, token: tokenHash },
+          });
+
+          const user = await prisma.user.findUnique({ where: { email } });
+          if (!user) return null;
+
+          // Approval check: only APPROVED users (or admins) can sign in.
           if (user.status !== 'APPROVED' && user.role !== Role.ADMIN) {
-            throw new Error("Your account is pending approval.");
+            return null;
           }
 
           return {
@@ -90,10 +96,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             status: user.status,
           };
         } catch (error) {
-          // Re-throw deliberate approval errors; everything else is logged as a
-          // redacted summary (never the credentials or user row).
-          if (error instanceof Error) throw error;
-          console.error('[AUTH_CRITICAL_ERROR]:', describeError(error));
+          // Only the error name/code is logged; the token and user id stay out
+          // of the logs.
+          console.error('[AUTH_MAGIC_LINK_ERROR]:', describeError(error));
           return null;
         }
       },

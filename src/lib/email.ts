@@ -2,9 +2,9 @@
  * Outbound transactional email, dependency-free.
  *
  * Uses Resend's HTTP API when RESEND_API_KEY and EMAIL_FROM are configured.
- * Without a provider the reset link is only logged outside production so local
- * development keeps working; in production it is a silent no-op and the raw
- * token never reaches the logs.
+ * Without a provider the sign-in link is only logged outside production so
+ * local development keeps working; in production it is a silent no-op and the
+ * raw token never reaches the logs.
  */
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
@@ -28,51 +28,77 @@ function escapeHtml(value: string): string {
 }
 
 /**
- * Sends a password-reset email containing `resetUrl`.
+ * POSTs one transactional email to Resend.
+ *
+ * Throws when Resend answers with a non-2xx status so callers can log the
+ * failure without ever echoing the recipient or link.
+ */
+async function postResendEmail({
+  apiKey,
+  from,
+  to,
+  subject,
+  html,
+}: {
+  apiKey: string;
+  from: string;
+  to: string;
+  subject: string;
+  html: string;
+}): Promise<void> {
+  const response = await fetch(RESEND_ENDPOINT, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ from, to, subject, html }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`Resend rejected the email (status ${response.status})`);
+  }
+
+  const accepted = (await response.json().catch(() => null)) as { id?: string } | null;
+  console.info(`[email] resend accepted id=${accepted?.id ?? 'unknown'}`);
+}
+
+/**
+ * Sends a sign-in (magic link) email containing `magicUrl`.
  *
  * With RESEND_API_KEY + EMAIL_FROM set, POSTs to Resend and throws when the
  * API responds with a non-2xx status. Otherwise, outside production it logs one
  * line with the masked address and the link; in production it does nothing.
- * @param params - recipient address and the reset link to include.
+ * @param params - recipient address and the sign-in link to include.
  */
-export async function sendPasswordResetEmail({
+export async function sendMagicLinkEmail({
   to,
-  resetUrl,
+  magicUrl,
 }: {
   to: string;
-  resetUrl: string;
+  magicUrl: string;
 }): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
 
   if (apiKey && from) {
-    const response = await fetch(RESEND_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        from,
-        to,
-        subject: 'Reset your password',
-        html: [
-          '<p>We received a request to reset your password.</p>',
-          `<p><a href="${escapeHtml(resetUrl)}">Reset your password</a></p>`,
-          '<p>This link expires in 1 hour. If you did not request it, you can ignore this email.</p>',
-        ].join(''),
-      }),
+    await postResendEmail({
+      apiKey,
+      from,
+      to,
+      subject: 'Your sign-in link',
+      html: [
+        '<p>Use the link below to sign in to your account.</p>',
+        `<p><a href="${escapeHtml(magicUrl)}">Sign in</a></p>`,
+        '<p>This link expires in 15 minutes and can be used once. If you did not request it, you can ignore this email.</p>',
+      ].join(''),
     });
-
-    if (!response.ok) {
-      throw new Error(`Resend rejected the password-reset email (status ${response.status})`);
-    }
     return;
   }
 
   if (process.env.NODE_ENV !== 'production') {
     console.info(
-      `[password-reset] no email provider configured; reset link for ${maskEmail(to)}: ${resetUrl}`
+      `[magic-link] no email provider configured; sign-in link for ${maskEmail(to)}: ${magicUrl}`
     );
   }
 }

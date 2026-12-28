@@ -6,17 +6,17 @@ const values = [
   {
     title: 'Innovative Solutions',
     description:
-      'We are driven by a relentless pursuit of innovation, constantly exploring new technologies and strategies to stay ahead of the curve.',
+      'We follow new tools and methods, and apply them where they make a real difference to your business.',
   },
   {
     title: 'Collaborative Partnerships',
     description:
-      'We believe in the power of teamwork. We work closely with our clients, fostering a collaborative environment to achieve shared goals.',
+      'We work as part of your team — sharing progress early and agreeing every step together.',
   },
   {
     title: 'Proven Expertise',
     description:
-      'Our team consists of industry experts with a proven track record of success. We bring a wealth of knowledge and experience to every project.',
+      'Our team brings a proven record and deep industry experience to every project.',
   },
 ];
 
@@ -42,7 +42,7 @@ export function AboutContent({
             The Nairobi Tech Creative
           </h1>
           <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-            We help founders and SMEs turn their vision into working software.
+            We design and build software for founders and SMEs.
           </p>
 
           <ScrollReveal className="mt-12 grid gap-10 md:grid-cols-2">
@@ -51,10 +51,9 @@ export function AboutContent({
                 Our mission
               </h2>
               <p className="mt-3 leading-relaxed text-muted-foreground">
-                To empower businesses with transformative digital solutions that
-                are not only effective but also aligned with their unique vision
-                for success — built on transparency, collaboration and continuous
-                optimisation.
+                We build digital products and systems that are practical,
+                effective and aligned with each client&apos;s goals — working
+                closely with you from first idea through to support.
               </p>
             </div>
             <div className="border-l-2 border-primary pl-6">
@@ -62,9 +61,9 @@ export function AboutContent({
                 Our vision
               </h2>
               <p className="mt-3 leading-relaxed text-muted-foreground">
-                To be the leading partner for businesses seeking to innovate and
-                thrive in the digital-first world, where technology is a seamless
-                extension of every business.
+                To be the leading technology partner for businesses in Africa
+                competing in a digital-first market, where software fits the way
+                the business actually works.
               </p>
             </div>
           </ScrollReveal>
