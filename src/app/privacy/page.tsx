@@ -250,6 +250,14 @@ export default async function PrivacyPage() {
               <td>Consultation booking, only if you choose to follow the link</td>
               <td>International (operated by Zoho, outside Kenya)</td>
             </tr>
+            <tr>
+              <td>Resend (password-reset emails)</td>
+              <td>
+                Sends password-reset emails only when email delivery is
+                configured; receives your email address and the reset link
+              </td>
+              <td>International (outside Kenya)</td>
+            </tr>
           </tbody>
         </table>
         <p>

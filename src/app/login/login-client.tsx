@@ -45,6 +45,9 @@ export function LoginClient() {
       ? rawCallbackUrl
       : '/dashboard';
 
+  // Set when the reset-password flow redirects here after a successful reset.
+  const justReset = searchParams.get('reset') === '1';
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: { email: '', password: '' },
@@ -108,6 +111,15 @@ export function LoginClient() {
           <h1 className="text-2xl font-semibold tracking-tight">Sign In</h1>
           <p className="text-sm text-muted-foreground">Enter your credentials below</p>
         </div>
+
+        {justReset && (
+          <p
+            role="status"
+            className="rounded-md border border-border p-3 text-center text-sm text-muted-foreground"
+          >
+            Your password has been reset. Sign in with your new password.
+          </p>
+        )}
         
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -172,6 +184,14 @@ export function LoginClient() {
                 'Sign In'
               )}
             </Button>
+            <div className="text-center">
+              <Link
+                href="/forgot-password"
+                className="text-sm text-muted-foreground underline underline-offset-4 hover:text-primary"
+              >
+                Forgot password?
+              </Link>
+            </div>
           </form>
         </Form>
         <p className="px-8 text-center text-sm text-muted-foreground">
