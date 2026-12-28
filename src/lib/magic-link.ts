@@ -45,6 +45,26 @@ export function magicIdentifier(email: string): string {
 }
 
 /**
+ * Returns true while a stored token's expiry is still in the future. A token
+ * that expires exactly at `now` counts as dead.
+ */
+export function isMagicTokenLive(expires: Date, now: Date = new Date()): boolean {
+  return expires.getTime() > now.getTime();
+}
+
+/**
+ * Prisma `where` clause for pruning the already-expired tokens of one
+ * identifier. Live tokens are never touched, so several emailed links can
+ * coexist until they expire or are used one by one.
+ */
+export function expiredMagicTokenWhere(
+  identifier: string,
+  now: Date = new Date()
+): { identifier: string; expires: { lt: Date } } {
+  return { identifier, expires: { lt: now } };
+}
+
+/**
  * Builds the sign-in link pointing at `/auth/magic` with URL-encoded `email`
  * and `token` query parameters, plus the optional `callbackUrl` to return to
  * after sign-in. Any trailing slashes on `baseUrl` are removed.

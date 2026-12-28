@@ -62,12 +62,20 @@ cp .env.example .env
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection string |
 | `AUTH_SECRET` | next-auth v5 session secret |
+| `RESEND_API_KEY` | Resend API key — sends sign-in (magic link) emails |
+| `EMAIL_FROM` | Sender for sign-in emails, on a Resend-verified domain (e.g. `NTC <noreply@thenairobitechcreative.africa>`) |
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret |
-| `ADMIN_PASSWORD` | Password for the seeded admin user |
+| `ADMIN_EMAIL` / `ADMIN_NAME` / `ADMIN_PASSWORD` | Seeded admin account (password is only used by admin tooling, not for sign-in) |
 | `WHATSAPP_PHONE_NUMBER` | Public WhatsApp contact number |
-| `NEXT_PUBLIC_APP_URL` | Public site URL (sitemap, robots, status page) |
+| `NEXT_PUBLIC_APP_URL` | Public site URL (sitemap, robots, status page, sign-in link base) |
+
+### Authentication — passwordless magic links
+
+Sign-in is passwordless: there is no password form or password reset flow. The login page takes an email address, calls the `requestMagicLink` server action, and emails a one-time link to `/auth/magic?email=…&token=…`. Visiting the link calls `signIn('magic-link', …)` with a custom next-auth Credentials provider (`id: 'magic-link'`) that validates the token against `VerificationToken` (stored as SHA-256 hash under the `magic-link:<email>` identifier), consumes it once, and issues the normal JWT session. Tokens last **15 minutes**, only approved users (or admins) receive a link, and the response is always the same generic message so account existence cannot be probed.
+
+Email delivery uses Resend when `RESEND_API_KEY` and `EMAIL_FROM` are set (the sending domain must be verified in Resend with its TXT/CNAME DNS records). Without a provider, local development logs the link to the console instead of sending; production silently skips delivery. Outstanding links stay valid until they expire or are used — requesting a new link never cancels an earlier one.
 
 ### 3. Set up the database
 

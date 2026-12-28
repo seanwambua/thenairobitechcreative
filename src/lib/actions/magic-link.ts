@@ -7,6 +7,7 @@ import { RATE_LIMITS, rateLimitByClientIp } from '@/lib/security/rate-limit';
 import { describeError } from '@/lib/security/log';
 import {
   buildMagicLinkUrl,
+  expiredMagicTokenWhere,
   generateMagicToken,
   hashMagicToken,
   magicIdentifier,
@@ -90,8 +91,11 @@ export async function requestMagicLink(input: {
       try {
         const { token, tokenHash } = generateMagicToken();
 
-        // One active token per address: replace any earlier request.
-        await prisma.verificationToken.deleteMany({ where: { identifier } });
+        // One row per request: drop only the expired ones, so a link from an
+        // earlier email keeps working until it expires or is used once.
+        await prisma.verificationToken.deleteMany({
+          where: expiredMagicTokenWhere(identifier),
+        });
         await prisma.verificationToken.create({
           data: {
             identifier,

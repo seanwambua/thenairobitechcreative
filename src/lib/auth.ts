@@ -6,7 +6,7 @@ import { Role } from '@/lib/roles';
 import { authConfig } from '@/lib/auth.config';
 import { type Adapter } from 'next-auth/adapters';
 import { describeError } from '@/lib/security/log';
-import { hashMagicToken, magicIdentifier } from '@/lib/magic-link';
+import { hashMagicToken, magicIdentifier, isMagicTokenLive, expiredMagicTokenWhere } from '@/lib/magic-link';
 
 declare module 'next-auth' {
   interface Session {
@@ -65,14 +65,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
           if (!record) return null;
 
-          // Expired: clear this identifier's tokens and refuse the sign-in.
-          if (record.expires.getTime() <= Date.now()) {
-            await prisma.verificationToken.deleteMany({ where: { identifier } });
+          // Expired: prune stale rows for this address and refuse the sign-in.
+          if (!isMagicTokenLive(record.expires)) {
+            await prisma.verificationToken.deleteMany({
+              where: expiredMagicTokenWhere(identifier),
+            });
             return null;
           }
 
-          // Single-use: consume the token (and any stale rows for this address).
-          await prisma.verificationToken.deleteMany({ where: { identifier } });
+          // Single-use: consume only the presented token. Other links emailed
+          // to the same address stay valid until they expire or are used, so a
+          // user clicking an older email is not locked out.
+          await prisma.verificationToken.deleteMany({
+            where: { identifier, token: tokenHash },
+          });
 
           const user = await prisma.user.findUnique({ where: { email } });
           if (!user) return null;
