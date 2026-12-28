@@ -77,6 +77,11 @@ async function getPageData(): Promise<{
   }
 }
 
+/**
+ * About page (server component): loads the founder copy + photo from settings
+ * (falling back to a DB-uninitialized notice) and renders the about content
+ * sections followed by the call to action.
+ */
 export default async function AboutPage() {
   const { settings, error } = await getPageData();
 
@@ -91,6 +96,7 @@ export default async function AboutPage() {
       <AboutContent
         founderName={settings?.founderName ?? null}
         founderMessage={settings?.founderMessage ?? null}
+        founderImage={settings?.founderImage ?? null}
       />
       <Cta logoUrl={logoUrl} />
     </>

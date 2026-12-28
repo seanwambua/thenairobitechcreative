@@ -17,15 +17,18 @@ type Value = { title: string; description: string };
  * @param values - numbered value propositions to list.
  * @param founderName - founder name from settings, or null to skip the quote.
  * @param founderMessage - founder quote from settings, or null to skip the quote.
+ * @param founderImage - founder photo URL from settings, shown below the name.
  */
 export function AboutStory({
   values,
   founderName,
   founderMessage,
+  founderImage,
 }: {
   values: Value[];
   founderName: string | null;
   founderMessage: string | null;
+  founderImage: string | null;
 }) {
   const reduceMotion = useReducedMotion();
   const founderRef = useRef<HTMLDivElement>(null);
@@ -121,6 +124,15 @@ export function AboutStory({
                   <p className="text-sm text-muted-foreground">
                     Founder, The Nairobi Tech Creative
                   </p>
+                  {founderImage && (
+                    <Image
+                      src={founderImage}
+                      alt={founderName}
+                      width={160}
+                      height={160}
+                      className="mx-auto mt-6 h-28 w-28 rounded-full object-cover ring-1 ring-border"
+                    />
+                  )}
                 </figcaption>
               </figure>
             </div>

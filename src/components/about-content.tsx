@@ -25,13 +25,16 @@ const values = [
  * block with the founder's message.
  * @param founderName - founder name from settings, or null to hide the quote.
  * @param founderMessage - founder quote from settings, or null to hide the quote.
+ * @param founderImage - founder photo URL from settings, or null to hide it.
  */
 export function AboutContent({
   founderName,
   founderMessage,
+  founderImage,
 }: {
   founderName: string | null;
   founderMessage: string | null;
+  founderImage: string | null;
 }) {
   return (
     <div className="bg-background text-foreground">
@@ -74,6 +77,7 @@ export function AboutContent({
         values={values}
         founderName={founderName}
         founderMessage={founderMessage}
+        founderImage={founderImage}
       />
     </div>
   );

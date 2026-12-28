@@ -73,9 +73,21 @@ cp .env.example .env
 
 ### Authentication — passwordless magic links
 
-Sign-in is passwordless: there is no password form or password reset flow. The login page takes an email address, calls the `requestMagicLink` server action, and emails a one-time link to `/auth/magic?email=…&token=…`. Visiting the link calls `signIn('magic-link', …)` with a custom next-auth Credentials provider (`id: 'magic-link'`) that validates the token against `VerificationToken` (stored as SHA-256 hash under the `magic-link:<email>` identifier), consumes it once, and issues the normal JWT session. Tokens last **15 minutes**, only approved users (or admins) receive a link, and the response is always the same generic message so account existence cannot be probed.
+Sign-in is passwordless: there is no password form or password reset flow. The login page takes an email address, calls the `requestMagicLink` server action, and the response always says the same generic thing — what gets emailed depends on the account state (`magicLinkIntent` in `src/lib/magic-link.ts`):
 
-Email delivery uses Resend when `RESEND_API_KEY` and `EMAIL_FROM` are set (the sending domain must be verified in Resend with its TXT/CNAME DNS records). Without a provider, local development logs the link to the console instead of sending; production silently skips delivery. Outstanding links stay valid until they expire or are used — requesting a new link never cancels an earlier one.
+| Account state | What is emailed |
+| --- | --- |
+| Approved user (`status: APPROVED`), or any `ADMIN` | Sign-in link to `/auth/magic?email=…&token=…` (single-use, 15 minutes) |
+| Address with no account, or a `PENDING` account | Registration link to `/register?email=…` — no sign-in token is created |
+| Any other state (e.g. `REJECTED`) | Nothing |
+
+Visiting a sign-in link calls `signIn('magic-link', …)` with a custom next-auth Credentials provider (`id: 'magic-link'`) that validates the token against `VerificationToken` (stored as SHA-256 hash under the `magic-link:<email>` identifier), consumes it once, requires the account to be `APPROVED` (or `ADMIN`), and issues the normal JWT session.
+
+`/register` is the target of the registration email. It prefills the address from `?email=` and posts a name + email to the `requestRegistration` server action, which creates a `USER` / `PENDING` row (passwordless: `hashedPassword` stays `null`) when the address is new, leaves existing rows untouched, and always answers "If that email can be registered, it is now pending approval." An administrator then approves or rejects the request in the dashboard (`/dashboard/users`). `/signup` is closed and redirects to `/login`.
+
+The response of `requestMagicLink` and `requestRegistration` never depends on whether the email exists (no account enumeration); both are rate-limited per IP. Links are built from `NEXT_PUBLIC_APP_URL`, falling back to `https://$VERCEL_URL` and then `http://localhost:9003` (`resolveAppBaseUrl`).
+
+Email delivery uses Resend when `RESEND_API_KEY` and `EMAIL_FROM` are set (the sending domain must be verified in Resend with its TXT/CNAME DNS records). Without a provider, local development logs the link to the console instead of sending (`[magic-link]` for sign-in links, `[registration]` for registration links); production silently skips delivery. Outstanding sign-in links stay valid until they expire or are used — requesting a new link never cancels an earlier one.
 
 ### 3. Set up the database
 

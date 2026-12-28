@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  DEFAULT_APP_BASE_URL,
   MAGIC_LINK_TTL_MS,
   buildMagicLinkUrl,
+  buildRegisterUrl,
   expiredMagicTokenWhere,
   generateMagicToken,
   hashMagicToken,
   isMagicTokenLive,
   magicIdentifier,
+  magicLinkIntent,
   magicTokenExpiry,
+  resolveAppBaseUrl,
 } from '@/lib/magic-link';
+import { Role, UserStatus } from '@/lib/roles';
 import { maskEmail } from '@/lib/email';
 
 describe('generateMagicToken', () => {
@@ -236,6 +241,118 @@ describe('buildMagicLinkUrl', () => {
     expect(buildMagicLinkUrl('https://example.com///', 'a@b.com', token)).toBe(
       `https://example.com/auth/magic?email=a%40b.com&token=${token}`
     );
+  });
+});
+
+describe('UserStatus enum', () => {
+  it('mirrors the Prisma UserStatus values', () => {
+    expect(UserStatus.PENDING).toBe('PENDING');
+    expect(UserStatus.APPROVED).toBe('APPROVED');
+    expect(UserStatus.REJECTED).toBe('REJECTED');
+    expect(Object.values(UserStatus)).toEqual(['PENDING', 'APPROVED', 'REJECTED']);
+  });
+});
+
+describe('magicLinkIntent', () => {
+  const user = (status: string | null | undefined, role: string | null | undefined) => ({
+    status,
+    role,
+  });
+
+  it('sends a registration email when no user exists', () => {
+    expect(magicLinkIntent(null)).toBe('register');
+    expect(magicLinkIntent(undefined)).toBe('register');
+    expect(magicLinkIntent({})).toBe('register');
+  });
+
+  it('sends a registration email for a PENDING user', () => {
+    expect(magicLinkIntent(user(UserStatus.PENDING, Role.USER))).toBe('register');
+  });
+
+  it('treats a user row without a status as pending', () => {
+    expect(magicLinkIntent(user(null, Role.USER))).toBe('register');
+    expect(magicLinkIntent(user(undefined, Role.USER))).toBe('register');
+  });
+
+  it('sends a sign-in link for an APPROVED user', () => {
+    expect(magicLinkIntent(user(UserStatus.APPROVED, Role.USER))).toBe('signin');
+  });
+
+  it('sends a sign-in link for an ADMIN regardless of status', () => {
+    expect(magicLinkIntent(user(UserStatus.PENDING, Role.ADMIN))).toBe('signin');
+    expect(magicLinkIntent(user(UserStatus.APPROVED, Role.ADMIN))).toBe('signin');
+    expect(magicLinkIntent(user(UserStatus.REJECTED, Role.ADMIN))).toBe('signin');
+    expect(magicLinkIntent(user(null, Role.ADMIN))).toBe('signin');
+  });
+
+  it('sends nothing for a REJECTED user', () => {
+    expect(magicLinkIntent(user(UserStatus.REJECTED, Role.USER))).toBe('none');
+  });
+
+  it('sends nothing for any other unknown status', () => {
+    expect(magicLinkIntent(user('SUSPENDED', Role.USER))).toBe('none');
+  });
+});
+
+describe('buildRegisterUrl', () => {
+  it('builds the /register URL with the email encoded', () => {
+    const url = buildRegisterUrl('http://localhost:9003', 'a+b@example.com');
+    const parsed = new URL(url);
+    expect(parsed.pathname).toBe('/register');
+    expect(parsed.searchParams.get('email')).toBe('a+b@example.com');
+    expect(url).toBe('http://localhost:9003/register?email=a%2Bb%40example.com');
+  });
+
+  it('lowercases and trims the email', () => {
+    expect(buildRegisterUrl('https://example.com', '  User@Example.COM ')).toBe(
+      'https://example.com/register?email=user%40example.com'
+    );
+  });
+
+  it('strips trailing slashes from the base URL', () => {
+    expect(buildRegisterUrl('https://example.com///', 'a@b.com')).toBe(
+      'https://example.com/register?email=a%40b.com'
+    );
+  });
+});
+
+describe('resolveAppBaseUrl', () => {
+  it('prefers NEXT_PUBLIC_APP_URL over everything else', () => {
+    expect(
+      resolveAppBaseUrl({
+        NEXT_PUBLIC_APP_URL: 'https://thenairobitechcreative.africa',
+        VERCEL_URL: 'preview-123.vercel.app',
+      })
+    ).toBe('https://thenairobitechcreative.africa');
+  });
+
+  it('strips trailing slashes from NEXT_PUBLIC_APP_URL', () => {
+    expect(
+      resolveAppBaseUrl({ NEXT_PUBLIC_APP_URL: 'https://example.com///' })
+    ).toBe('https://example.com');
+  });
+
+  it('falls back to https://VERCEL_URL when NEXT_PUBLIC_APP_URL is unset or blank', () => {
+    expect(resolveAppBaseUrl({ VERCEL_URL: 'preview-123.vercel.app' })).toBe(
+      'https://preview-123.vercel.app'
+    );
+    expect(
+      resolveAppBaseUrl({ NEXT_PUBLIC_APP_URL: '   ', VERCEL_URL: 'my-app.vercel.app' })
+    ).toBe('https://my-app.vercel.app');
+  });
+
+  it('does not double the scheme when VERCEL_URL already has one', () => {
+    expect(
+      resolveAppBaseUrl({ VERCEL_URL: 'https://my-app.vercel.app/' })
+    ).toBe('https://my-app.vercel.app');
+  });
+
+  it('falls back to the local dev server when nothing is configured', () => {
+    expect(resolveAppBaseUrl({})).toBe(DEFAULT_APP_BASE_URL);
+    expect(resolveAppBaseUrl({})).toBe('http://localhost:9003');
+    expect(
+      resolveAppBaseUrl({ NEXT_PUBLIC_APP_URL: '  ', VERCEL_URL: '  ' })
+    ).toBe('http://localhost:9003');
   });
 });
 

@@ -102,3 +102,44 @@ export async function sendMagicLinkEmail({
     );
   }
 }
+
+/**
+ * Sends a registration email pointing the recipient at `/register` — used when
+ * a sign-in is requested for an address that has no approved account yet.
+ *
+ * Same delivery rules as {@link sendMagicLinkEmail}: Resend when configured,
+ * otherwise a dev-only console line with the masked address and link, and a
+ * silent no-op in production. No token is involved, so nothing secret is sent.
+ * @param params - recipient address and the registration link to include.
+ */
+export async function sendRegistrationEmail({
+  to,
+  registerUrl,
+}: {
+  to: string;
+  registerUrl: string;
+}): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY;
+  const from = process.env.EMAIL_FROM;
+
+  if (apiKey && from) {
+    await postResendEmail({
+      apiKey,
+      from,
+      to,
+      subject: 'Finish setting up your account',
+      html: [
+        '<p>There is no approved account for this email address yet.</p>',
+        `<p><a href="${escapeHtml(registerUrl)}">Create your account</a> to request access. An administrator reviews every new account.</p>`,
+        '<p>If you did not ask for this, you can ignore this email.</p>',
+      ].join(''),
+    });
+    return;
+  }
+
+  if (process.env.NODE_ENV !== 'production') {
+    console.info(
+      `[registration] no email provider configured; registration link for ${maskEmail(to)}: ${registerUrl}`
+    );
+  }
+}
