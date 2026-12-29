@@ -26,44 +26,47 @@ const values = [
  * @param founderName - founder name from settings, or null to hide the quote.
  * @param founderMessage - founder quote from settings, or null to hide the quote.
  * @param founderImage - founder photo URL from settings, or null to hide it.
+ * @param aboutSkylineImage - about header image (aboutSkylineImage setting).
+ * @param aboutWhyImage - "Why choose us" image (aboutWhyImage setting).
  */
 export function AboutContent({
   founderName,
   founderMessage,
   founderImage,
+  aboutSkylineImage,
+  aboutWhyImage,
 }: {
   founderName: string | null;
   founderMessage: string | null;
   founderImage: string | null;
+  aboutSkylineImage?: string | null;
+  aboutWhyImage?: string | null;
 }) {
   return (
     <div className="bg-background text-foreground">
-      <section className="border-b border-border">
-        <ParallaxSkyline />
-        <div className="container mx-auto max-w-5xl px-4 py-16 lg:py-20">
-          <h1 className="font-headline text-3xl font-extrabold tracking-tight sm:text-4xl">
-            The Nairobi Tech Creative
-          </h1>
-          <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
-            We design and build software for founders and SMEs.
-          </p>
-
-          <ScrollReveal className="mt-12 grid gap-10 md:grid-cols-2">
+      <section
+        data-about-section
+        className="border-b border-border md:flex md:min-h-[calc(100svh-4rem)] md:flex-col"
+      >
+        <ParallaxSkyline imageUrl={aboutSkylineImage ?? undefined} />
+        <div className="container mx-auto max-w-5xl px-4 py-10 lg:py-12">
+          <h1 className="sr-only">About us</h1>
+          <ScrollReveal className="grid gap-10 md:grid-cols-2">
             <div className="border-l-2 border-primary pl-6">
-              <h2 className="font-headline text-xl font-bold sm:text-2xl">
+              <h2 className="font-headline text-lg font-bold sm:text-xl">
                 Our mission
               </h2>
-              <p className="mt-3 leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 We build digital products and systems that are practical,
                 effective and aligned with each client&apos;s goals — working
                 closely with you from first idea through to support.
               </p>
             </div>
             <div className="border-l-2 border-primary pl-6">
-              <h2 className="font-headline text-xl font-bold sm:text-2xl">
+              <h2 className="font-headline text-lg font-bold sm:text-xl">
                 Our vision
               </h2>
-              <p className="mt-3 leading-relaxed text-muted-foreground">
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                 To be the leading technology partner for businesses in Africa
                 competing in a digital-first market, where software fits the way
                 the business actually works.
@@ -78,6 +81,7 @@ export function AboutContent({
         founderName={founderName}
         founderMessage={founderMessage}
         founderImage={founderImage}
+        whyImageUrl={aboutWhyImage ?? undefined}
       />
     </div>
   );

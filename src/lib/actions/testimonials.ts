@@ -34,6 +34,7 @@ export type PublicTestimonial = Pick<
  */
 export async function getPublicTestimonials(): Promise<PublicTestimonial[]> {
   return prisma.testimonial.findMany({
+    where: { published: true },
     select: {
       id: true,
       quote: true,
@@ -55,7 +56,9 @@ export async function getPublicTestimonials(): Promise<PublicTestimonial[]> {
 export async function createTestimonial(data: z.infer<typeof TestimonialInput>) {
   const session = await auth();
   const userId = session?.user?.id;
-  if (!userId) throw new Error('Unauthorized');
+  // Publishing a homepage testimonial is admin-only (any signed-in user could
+  // otherwise inject an arbitrary avatar URL and quote).
+  if (!userId || session?.user?.role !== Role.ADMIN) throw new Error('Unauthorized');
 
   const validatedData = TestimonialInput.parse(data);
   const testimonial = await prisma.testimonial.create({ data: { ...validatedData, userId } });
@@ -109,6 +112,28 @@ export async function deleteTestimonial(id: number) {
   }
 
   const testimonial = await prisma.testimonial.delete({ where: { id } });
+  revalidatePath('/');
+  return testimonial;
+}
+
+/**
+ * Publishes or unpublishes a testimonial on the public homepage.
+ *
+ * Requires an authenticated ADMIN session. Revalidates `/`.
+ * @param id - id of the testimonial to publish or unpublish.
+ * @param published - true to show it publicly, false to hide it.
+ * @returns the updated testimonial.
+ */
+export async function setTestimonialPublished(id: number, published: boolean) {
+  const session = await auth();
+  if (session?.user?.role !== Role.ADMIN) {
+    throw new Error('Unauthorized');
+  }
+
+  const testimonial = await prisma.testimonial.update({
+    where: { id },
+    data: { published },
+  });
   revalidatePath('/');
   return testimonial;
 }

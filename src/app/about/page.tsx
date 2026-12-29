@@ -44,6 +44,8 @@ type Settings = {
   founderName: string | null;
   founderMessage: string | null;
   logo: string | null;
+  aboutSkylineImage: string | null;
+  aboutWhyImage: string | null;
 };
 
 async function getPageData(): Promise<{
@@ -56,12 +58,16 @@ async function getPageData(): Promise<{
       'founderName',
       'founderMessage',
       'logo',
+      'aboutSkylineImage',
+      'aboutWhyImage',
     ]);
     const settings: Settings = {
       founderImage: settingsData.founderImage,
       founderName: settingsData.founderName,
       founderMessage: settingsData.founderMessage,
       logo: settingsData.logo,
+      aboutSkylineImage: settingsData.aboutSkylineImage,
+      aboutWhyImage: settingsData.aboutWhyImage,
     };
     return { settings, error: null };
   } catch (error: any) {
@@ -97,6 +103,8 @@ export default async function AboutPage() {
         founderName={settings?.founderName ?? null}
         founderMessage={settings?.founderMessage ?? null}
         founderImage={settings?.founderImage ?? null}
+        aboutSkylineImage={settings?.aboutSkylineImage ?? null}
+        aboutWhyImage={settings?.aboutWhyImage ?? null}
       />
       <Cta logoUrl={logoUrl} />
     </>

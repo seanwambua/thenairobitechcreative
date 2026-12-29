@@ -7,17 +7,20 @@ import {
 import { ContentClient } from './content-client';
 import { getPosts } from '@/lib/actions/posts';
 import { auth } from '@/lib/auth';
+import { Role } from '@/lib/roles';
 import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ContentPage() {
   const session = await auth();
-  const posts = await getPosts();
-
   if (!session?.user) {
     return redirect('/login');
   }
+  if (session.user.role !== Role.ADMIN) {
+    return redirect('/unauthorized');
+  }
+  const posts = await getPosts();
 
   return (
     <Card>

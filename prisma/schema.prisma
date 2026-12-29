@@ -53,6 +53,7 @@ model Post {
   author           String
   authorAvatarUrl  String
   authorAvatarHint String
+  published        Boolean   @default(true)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   deletedAt        DateTime? 
@@ -121,6 +122,7 @@ model Testimonial {
   title      String
   avatarUrl  String
   avatarHint String
+  published  Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   userId     String?

@@ -175,7 +175,7 @@ function ProjectEditorForm({
                       )}
                       <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
                         <CldUploadWidget
-                          uploadPreset="nairobi_techcreative"
+                          signatureEndpoint="/api/upload/signature"
                           onSuccess={handleUploadSuccess}
                           onUploadAdded={() => setIsUploading(true)}
                           onClose={() => setIsUploading(false)}

@@ -10,6 +10,9 @@ import { DbUninitializedError as DbUninitializedErrorComponent } from '@/compone
 import { DbUninitializedError } from '@/lib/errors';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Terminal } from 'lucide-react';
+import { auth } from '@/lib/auth';
+import { Role } from '@/lib/roles';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,6 +37,14 @@ async function getPageData() {
 }
 
 export default async function TestimonialsPage() {
+  const session = await auth();
+  if (!session?.user) {
+    return redirect('/login');
+  }
+  if (session.user.role !== Role.ADMIN) {
+    return redirect('/unauthorized');
+  }
+
   const { testimonials, error } = await getPageData();
 
   if (error instanceof DbUninitializedError) {

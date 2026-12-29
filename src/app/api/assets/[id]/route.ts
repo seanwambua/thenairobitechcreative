@@ -4,6 +4,9 @@ import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { Role } from '@/lib/roles';
 import { rejectCrossOriginRequest } from '@/lib/security/origin';
+import { isAllowedImageUrl } from '@/lib/image-url';
+import { syncSettingFromAsset } from '@/lib/asset-settings';
+import { revalidatePath } from 'next/cache';
 
 // Define the context type to match Next.js expectations
 type RouteContext = {
@@ -12,7 +15,11 @@ type RouteContext = {
 
 const AssetUpdateSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  url: z.string().url('URL must be a valid URL'),
+  url: z
+    .string()
+    .trim()
+    .url('URL must be a valid URL')
+    .refine(isAllowedImageUrl, 'Image URL must be an https link on an allowed host'),
   alt: z.string().optional().nullable(),
 });
 
@@ -84,6 +91,11 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       where: { id },
       data: { name, alt: alt ?? null, url },
     });
+
+    // Assets that mirror site settings (logo, heroImage, founderImage) update
+    // the setting and revalidate the whole site so the change shows everywhere.
+    const syncedKey = await syncSettingFromAsset(updatedAsset.name, updatedAsset.url);
+    if (syncedKey) revalidatePath('/', 'layout');
 
     return NextResponse.json(updatedAsset);
   } catch (error: any) {

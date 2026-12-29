@@ -7,8 +7,10 @@ import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion
 /**
  * Nairobi skyline header image that drifts on scroll; static when the user
  * prefers reduced motion.
+ * @param imageUrl - image to show (from the aboutSkylineImage setting), with
+ *   the bundled skyline photo as the fallback.
  */
-export function ParallaxSkyline() {
+export function ParallaxSkyline({ imageUrl = '/nairobi-skyline.jpg' }: { imageUrl?: string } = {}) {
   const ref = useRef<HTMLDivElement>(null);
   const reduceMotion = useReducedMotion();
   const { scrollYProgress } = useScroll({
@@ -22,7 +24,7 @@ export function ParallaxSkyline() {
   return (
     <div
       ref={ref}
-      className="relative h-52 w-full overflow-hidden sm:h-72 md:h-96"
+      className="relative h-52 w-full overflow-hidden sm:h-72 md:h-auto md:min-h-[12rem] md:flex-1"
     >
       {/* Taller than the frame so the translate never exposes an edge. */}
       <motion.div
@@ -30,7 +32,7 @@ export function ParallaxSkyline() {
         className="absolute inset-x-0 -top-[25%] h-[150%]"
       >
         <Image
-          src="/nairobi-skyline.jpg"
+          src={imageUrl}
           alt="Nairobi skyline with the Kenyatta International Convention Centre"
           fill
           priority

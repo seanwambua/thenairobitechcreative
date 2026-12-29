@@ -150,7 +150,6 @@ function PostEditorForm({
                   onUploadSuccess={(result: any) =>
                     handleUploadSuccess(result, 'cover')
                   }
-                  uploadPreset="nairobi_techcreative"
                   uploadType="Cover"
                 />
                 <ImageUpload
@@ -158,7 +157,6 @@ function PostEditorForm({
                   onUploadSuccess={(result: any) =>
                     handleUploadSuccess(result, 'avatar')
                   }
-                  uploadPreset="nairobi_techcreative"
                   uploadType="Avatar"
                   aspectRatio="aspect-square"
                   imageClassName="rounded-full object-cover"

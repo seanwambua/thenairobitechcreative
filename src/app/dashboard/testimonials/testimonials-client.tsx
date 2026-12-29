@@ -43,7 +43,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { TestimonialEditorSheet } from '@/components/testimonial-editor-sheet';
-import { deleteTestimonial } from '@/lib/actions/testimonials';
+import { deleteTestimonial, setTestimonialPublished } from '@/lib/actions/testimonials';
 import { Role } from '@/lib/roles';
 import type { Testimonial } from '@prisma/client';
 import { cn } from '@/lib/utils';
@@ -110,6 +110,27 @@ export function TestimonialsClient({
         setDeleteDialogOpen(false);
         setTestimonialToDelete(null);
       }
+    }
+  };
+
+  const handleTogglePublished = async (testimonial: Testimonial) => {
+    try {
+      await setTestimonialPublished(testimonial.id, !testimonial.published);
+      router.refresh();
+      toast({
+        title: testimonial.published
+          ? 'Testimonial Unpublished'
+          : 'Testimonial Published',
+        description: `The testimonial from "${testimonial.author}" is now ${
+          testimonial.published ? 'hidden from' : 'visible on'
+        } the homepage.`,
+      });
+    } catch (e: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: e?.message || 'Failed to update testimonial visibility.',
+      });
     }
   };
 
@@ -193,6 +214,14 @@ export function TestimonialsClient({
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
+                          {isAdmin && (
+                            <DropdownMenuItem
+                              onClick={() => handleTogglePublished(testimonial)}
+                            >
+                              {testimonial.published ? 'Unpublish' : 'Publish'}
+                            </DropdownMenuItem>
+                          )}
+                          {isAdmin && <DropdownMenuSeparator />}
                           {(userOwns || isAdmin) && (
                             <>
                               <DropdownMenuItem onClick={() => handleEdit(testimonial)}>
@@ -228,11 +257,21 @@ export function TestimonialsClient({
                     <div className="text-[10px] text-muted-foreground">
                       Added {new Date(testimonial.createdAt).toLocaleDateString()}
                     </div>
-                    {userOwns && (
-                      <Badge variant="secondary" className="text-[10px] font-semibold bg-primary/10 text-primary hover:bg-primary/10">
-                        My Testimonial
-                      </Badge>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {userOwns && (
+                        <Badge variant="secondary" className="text-[10px] font-semibold bg-primary/10 text-primary hover:bg-primary/10">
+                          My Testimonial
+                        </Badge>
+                      )}
+                      {isAdmin && (
+                        <Badge
+                          variant={testimonial.published ? 'outline' : 'secondary'}
+                          className="text-[10px]"
+                        >
+                          {testimonial.published ? 'Published' : 'Unpublished'}
+                        </Badge>
+                      )}
+                    </div>
                   </CardFooter>
                 </Card>
               );

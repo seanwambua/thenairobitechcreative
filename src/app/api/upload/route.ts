@@ -5,12 +5,11 @@ import { Role } from '@/lib/roles';
 import { rejectCrossOriginRequest } from '@/lib/security/origin';
 import { RATE_LIMITS, rateLimitRequest } from '@/lib/security/rate-limit';
 import { describeError } from '@/lib/security/log';
-
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+import {
+  getServerCloudinaryConfig,
+  summariseCloudinaryError,
+  UPLOAD_FOLDER,
+} from '@/lib/cloudinary';
 
 // Only accept small image data-URLs; the endpoint is admin-only and uploads
 // server-side, so no client-supplied signature or timestamp is trusted.
@@ -74,15 +73,35 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Image too large (max 5MB)' }, { status: 413 });
   }
 
+  const config = getServerCloudinaryConfig();
+  if (!config) {
+    return NextResponse.json(
+      { error: 'Image uploads are not configured yet.' },
+      { status: 503 }
+    );
+  }
+
   try {
+    cloudinary.config({
+      cloud_name: config.cloudName,
+      api_key: config.apiKey,
+      api_secret: config.apiSecret,
+      secure: true,
+    });
+
     const { secure_url } = await cloudinary.uploader.upload(file, {
       resource_type: 'image',
-      folder: 'thenairobitechcreative',
+      folder: UPLOAD_FOLDER,
     });
+
+    if (!secure_url) {
+      throw new Error('Cloudinary response did not include a secure_url');
+    }
 
     return NextResponse.json({ secure_url });
   } catch (error) {
+    const summary = summariseCloudinaryError(error);
     console.error('[UPLOAD_ERROR]:', describeError(error));
-    return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
+    return NextResponse.json({ error: summary.message }, { status: summary.status });
   }
 }

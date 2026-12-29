@@ -138,40 +138,57 @@ export async function seedDatabase() {
     },
   });
 
+  // Site assets seeded from the Cloudinary "NTC" folder links (these three
+  // names mirror the site settings, so saving them keeps the site in sync).
   await prisma.asset.createMany({
     data: [
-    {
-      id:1,
-      name: 'logo',
-      url: 'https://res.cloudinary.com/dm1bn7vkd/image/upload/v1769187527/nairobi_techcreative/ntc-logo_cv0t3n.png',
-      alt: 'logo',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-    {
-      id:2,
-      name: 'heroImage',
-      url: 'https://res.cloudinary.com/dm1bn7vkd/image/upload/v1769188669/nairobi_techcreative/1769188621878_kgkj5u.png',
-      alt: 'heroImage',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-    {
-      id:3,
-      name: 'founderImage',
-      url: 'https://res.cloudinary.com/dm1bn7vkd/image/upload/v1769189197/nairobi_techcreative/IMG_20260123_202554_at0rca.jpg',
-      alt: 'founderImage',
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
-  ],
+      {
+        name: 'logo',
+        url: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798463669/NTC/logo.png',
+        alt: 'The Nairobi Tech Creative logo',
+      },
+      {
+        name: 'heroImage',
+        url: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798463670/NTC/heroImage.png',
+        alt: 'Nairobi skyline hero image',
+      },
+      {
+        name: 'founderImage',
+        url: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798463671/NTC/founderImage.jpg',
+        alt: 'Founder of The Nairobi Tech Creative',
+      },
+      {
+        name: 'aboutSkylineImage',
+        url: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798464748/NTC/aboutSkylineImage.jpg',
+        alt: 'Nairobi skyline above the about page header',
+      },
+      {
+        name: 'aboutWhyImage',
+        url: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798465046/NTC/aboutWhyImage.jpg',
+        alt: 'Westlands, Nairobi skyline',
+      },
+      {
+        name: 'servicesHeaderImage',
+        url: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798472067/NTC/servicesHeaderImage.png',
+        alt: 'The Nairobi Tech Creative studio banner',
+      },
+      {
+        name: 'servicesSectionImage',
+        url: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798475140/NTC/servicesSectionImage.jpg',
+        alt: 'Giraffe in the savannah of Nairobi National Park with the city skyline behind',
+      },
+    ],
   });
 
   await prisma.settings.createMany({
     data: [
-      { key: 'heroImage', value: 'https://res.cloudinary.com/dm1bn7vkd/image/upload/v1769188669/nairobi_techcreative/1769188621878_kgkj5u.png' },
-      { key: 'logo', value: 'https://res.cloudinary.com/dm1bn7vkd/image/upload/v1769187527/nairobi_techcreative/ntc-logo_cv0t3n.png' },
-      { key: 'founderImage', value: 'https://res.cloudinary.com/dm1bn7vkd/image/upload/v1769189197/nairobi_techcreative/IMG_20260123_202554_at0rca.jpg' },
+      { key: 'heroImage', value: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798463670/NTC/heroImage.png' },
+      { key: 'logo', value: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798463669/NTC/logo.png' },
+      { key: 'founderImage', value: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798463671/NTC/founderImage.jpg' },
+      { key: 'aboutSkylineImage', value: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798464748/NTC/aboutSkylineImage.jpg' },
+      { key: 'aboutWhyImage', value: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798465046/NTC/aboutWhyImage.jpg' },
+      { key: 'servicesHeaderImage', value: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798472067/NTC/servicesHeaderImage.png' },
+      { key: 'servicesSectionImage', value: 'https://res.cloudinary.com/dyyl3kptw/image/upload/v1798475140/NTC/servicesSectionImage.jpg' },
       { key: 'founderName', value: adminName },
       {
         key: 'founderMessage',

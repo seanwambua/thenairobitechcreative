@@ -3,8 +3,7 @@ import prisma from '@/lib/prisma'
 
 /**
  * Dynamic Sitemap Generator
- * This file generates the sitemap.xml for search engines.
- * It includes static public routes and dynamic blog post routes.
+ * Generates sitemap.xml for the public static routes and published blog posts.
  * Admin, auth and API routes are intentionally excluded.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -12,11 +11,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     process.env.NEXT_PUBLIC_APP_URL || 'https://nairobitechcreative.com'
   ).replace(/\/$/, '')
 
-  // Fetch all published (not soft-deleted) blog post slugs for indexing
+  // Fetch published (not soft-deleted) blog post slugs for indexing
   let blogEntries: MetadataRoute.Sitemap = []
   try {
     const posts = await prisma.post.findMany({
-      where: { deletedAt: null },
+      where: { published: true, deletedAt: null },
       select: {
         slug: true,
         updatedAt: true,
@@ -39,7 +38,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: '', priority: 1.0, changeFrequency: 'daily' as const },
     { url: '/about', priority: 0.8, changeFrequency: 'monthly' as const },
     { url: '/services', priority: 0.9, changeFrequency: 'monthly' as const },
-    { url: '/pricing', priority: 0.8, changeFrequency: 'monthly' as const },
     { url: '/projects', priority: 0.9, changeFrequency: 'weekly' as const },
     { url: '/coaching', priority: 0.8, changeFrequency: 'monthly' as const },
     { url: '/blog', priority: 0.9, changeFrequency: 'daily' as const },

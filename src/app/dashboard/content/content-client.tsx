@@ -35,7 +35,7 @@ import { useToast } from '@/hooks/use-toast';
 import type { Post } from '@prisma/client';
 import { format } from 'date-fns';
 import { CardContent } from '@/components/ui/card';
-import { deletePost } from '@/lib/actions/posts';
+import { deletePost, setPostPublished } from '@/lib/actions/posts';
 import { useSession } from 'next-auth/react';
 import { Role } from '@/lib/roles';
 
@@ -85,6 +85,23 @@ export function ContentClient({ initialPosts }: { initialPosts: Post[] }) {
     }
   };
 
+  const handleTogglePublished = async (post: Post) => {
+    try {
+      await setPostPublished(post.id, !post.published);
+      router.refresh();
+      toast({
+        title: post.published ? 'Post Unpublished' : 'Post Published',
+        description: `"${post.title}" is now ${post.published ? 'unpublished' : 'published'}.`,
+      });
+    } catch (e: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Error',
+        description: e?.message || 'Failed to update post visibility.',
+      });
+    }
+  };
+
   const handleSave = () => {
     setEditorOpen(false);
     router.refresh();
@@ -131,7 +148,9 @@ export function ContentClient({ initialPosts }: { initialPosts: Post[] }) {
                     {format(new Date(post.createdAt), 'MMM d, yyyy')}
                   </TableCell>
                   <TableCell className="hidden md:table-cell">
-                    <Badge variant="outline">Published</Badge>
+                    <Badge variant={post.published ? 'outline' : 'secondary'}>
+                      {post.published ? 'Published' : 'Unpublished'}
+                    </Badge>
                   </TableCell>
                   {session?.user?.role === Role.ADMIN && (
                     <TableCell>
@@ -149,6 +168,11 @@ export function ContentClient({ initialPosts }: { initialPosts: Post[] }) {
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => handleEdit(post)}>
                             Edit
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleTogglePublished(post)}
+                          >
+                            {post.published ? 'Unpublish' : 'Publish'}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem

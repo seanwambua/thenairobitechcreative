@@ -26,6 +26,7 @@ export async function getPosts(): Promise<Post[]> {
  */
 export async function getPostSummaries(): Promise<PostSummary[]> {
   return prisma.post.findMany({
+    where: { published: true, deletedAt: null },
     select: {
       id: true,
       slug: true,
@@ -47,13 +48,13 @@ export async function getPostSummaries(): Promise<PostSummary[]> {
 }
 
 /**
- * Finds a single post by slug. Public read.
+ * Finds a single published post by slug. Public read.
  * @param slug - URL slug of the post.
- * @returns the post, or null when no post uses that slug.
+ * @returns the post, or null when no published post uses that slug.
  */
 export async function getPostBySlug(slug: string): Promise<Post | null> {
-  const result = await prisma.post.findUnique({
-    where: { slug },
+  const result = await prisma.post.findFirst({
+    where: { slug, published: true, deletedAt: null },
   });
   return result;
 }
@@ -201,6 +202,35 @@ export async function deletePost(postId: number): Promise<void> {
     revalidatePath(`/blog/${post.slug}`);
     revalidatePath('/');
   }
+}
+
+/**
+ * Publishes or unpublishes a post.
+ *
+ * Requires an authenticated ADMIN session. Revalidates the dashboard, `/blog`,
+ * the post page and `/`.
+ * @param id - id of the post to publish or unpublish.
+ * @param published - true to show it publicly, false to hide it.
+ * @returns the updated post.
+ */
+export async function setPostPublished(id: number, published: boolean) {
+  const session = await auth();
+  if (session?.user?.role !== Role.ADMIN) {
+    throw new Error('Unauthorized');
+  }
+
+  const post = await prisma.post.update({
+    where: { id },
+    data: { published },
+  });
+
+  revalidatePath('/dashboard');
+  revalidatePath('/dashboard/content');
+  revalidatePath('/dashboard/analytics');
+  revalidatePath('/blog');
+  revalidatePath(`/blog/${post.slug}`);
+  revalidatePath('/');
+  return post;
 }
 
 /**

@@ -24,8 +24,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { slug } = await params;
 
   try {
-    const post = await prisma.post.findUnique({
-      where: { slug },
+    const post = await prisma.post.findFirst({
+      where: { slug, published: true, deletedAt: null },
       select: {
         slug: true,
         title: true,
@@ -116,8 +116,8 @@ async function getPageData(slug: string): Promise<{
     const session = await auth();
     
     // 1. Fetch Post first to get ID for subsequent parallel calls
-    const post = await prisma.post.findUnique({
-      where: { slug }
+    const post = await prisma.post.findFirst({
+      where: { slug, published: true, deletedAt: null },
     });
 
     if (!post) {

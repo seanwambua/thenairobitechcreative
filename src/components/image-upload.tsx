@@ -11,17 +11,20 @@ import { buttonVariants } from '@/components/ui/button';
 interface ImageUploadProps {
   preview: string | null;
   onUploadSuccess: (result: any) => void;
-  uploadPreset: string;
   uploadType: string;
   className?: string;
   aspectRatio?: string;
   imageClassName?: string;
 }
 
+/**
+ * Admin image uploader for editors: shows the current preview and opens
+ * Cloudinary's widget using the signed endpoint (`/api/upload/signature`), so
+ * uploads are only possible for signed-in admins.
+ */
 export function ImageUpload({
   preview,
   onUploadSuccess,
-  uploadPreset,
   uploadType,
   className = '',
   aspectRatio = 'aspect-video',
@@ -29,10 +32,7 @@ export function ImageUpload({
 }: ImageUploadProps) {
   const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
-
-  const handleUpload = () => {
-    setIsUploading(true);
-  };
+  const apiKey = process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY;
 
   const handleError = (error: any) => {
     setIsUploading(false);
@@ -84,7 +84,7 @@ export function ImageUpload({
           setIsUploading(false);
           handleError(error);
         }}
-        uploadPreset={uploadPreset}
+        signatureEndpoint="/api/upload/signature"
         options={{
           sources: ['local', 'url', 'unsplash'],
           multiple: false,
@@ -93,7 +93,7 @@ export function ImageUpload({
         className={cn(
           buttonVariants({ variant: 'outline' }),
           'flex w-full items-center justify-center gap-2',
-          (isUploading || !uploadPreset) &&
+          (isUploading || !apiKey) &&
             'pointer-events-none cursor-not-allowed opacity-50'
         )}
       >

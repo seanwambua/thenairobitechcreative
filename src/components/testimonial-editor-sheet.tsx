@@ -181,7 +181,7 @@ export function TestimonialEditorSheet({
                       zIndex: 99999,
                     },
                   }}
-                  uploadPreset="nairobi_techcreative"
+                  signatureEndpoint="/api/upload/signature"
                   onSuccess={handleUploadSuccess}
                   onUploadAdded={() => setIsUploading(true)}
                   onError={(error) => {
